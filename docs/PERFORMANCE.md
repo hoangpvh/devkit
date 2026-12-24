@@ -2,7 +2,7 @@
 
 DevKit runs all day, so what matters most is what it costs while nobody is looking at it.
 
-Measured on 24 December 2026 with a packaged release build of 1.0.0 code, on a MacBook with an Apple M4 and 16 GB of memory, macOS 15.6.1. Each row is one 20-second sample. All of DevKit's processes are counted, including the ones WebKit starts for its windows.
+Measured on 24 December 2026 with a packaged release build of 1.0.0 code, on a MacBook Air with an Apple M4 and 16 GB of memory, macOS 15.6.1. Each row is one 20-second sample. All of DevKit's processes are counted, including the ones WebKit starts for its windows.
 
 | State | CPU, percent of one core | Memory |
 |---|---|---|
