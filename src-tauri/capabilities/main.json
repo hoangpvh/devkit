@@ -10,6 +10,7 @@
   ],
   "permissions": [
     "core:event:default",
+    "core:app:allow-version",
     "core:window:allow-is-focused",
     "core:window:allow-hide",
     "autostart:default",
