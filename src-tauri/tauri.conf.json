@@ -1,0 +1,148 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "DevKit",
+  "version": "0.1.0",
+  "identifier": "com.phamhoang.devkit",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "DevKit",
+        "width": 440,
+        "height": 580,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "windowEffects": {
+          "effects": [
+            "popover"
+          ],
+          "state": "active",
+          "radius": 12
+        }
+      },
+      {
+        "label": "picker",
+        "title": "DevKit Clipboard",
+        "url": "index.html",
+        "width": 380,
+        "height": 500,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "windowEffects": {
+          "effects": [
+            "popover"
+          ],
+          "state": "active",
+          "radius": 10
+        }
+      },
+      {
+        "label": "translator",
+        "title": "DevKit Dịch",
+        "url": "index.html",
+        "width": 360,
+        "height": 180,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "windowEffects": {
+          "effects": [
+            "popover"
+          ],
+          "state": "active",
+          "radius": 10
+        },
+        "minWidth": 240,
+        "minHeight": 110
+      },
+      {
+        "label": "bubble",
+        "title": "DevKit",
+        "url": "index.html",
+        "width": 44,
+        "height": 44,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "shadow": false,
+        "focus": false,
+        "acceptFirstMouse": true
+      },
+      {
+        "label": "keylock",
+        "title": "DevKit Khoá bàn phím",
+        "url": "index.html",
+        "width": 340,
+        "height": 230,
+        "visible": false,
+        "decorations": false,
+        "transparent": true,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visibleOnAllWorkspaces": true,
+        "windowEffects": {
+          "effects": [
+            "popover"
+          ],
+          "state": "active",
+          "radius": 14
+        },
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$APPDATA/images/*"
+        ]
+      }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "category": "DeveloperTool",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "signingIdentity": "DevKit Local",
+      "hardenedRuntime": false
+    }
+  }
+}
