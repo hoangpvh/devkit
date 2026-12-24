@@ -24,7 +24,18 @@ Put the contents of `~/.tauri/devkit.key.pub` in `plugins.updater.pubkey` in `sr
 
 The release script stops if either is missing, because a copy released without them can never update itself.
 
-### 2. The app signature
+### 2. The project addresses
+
+Settings → About links to the website, the privacy page and the issue tracker. Set both addresses in `src-tauri/Cargo.toml`, under `[package]`:
+
+```toml
+homepage = "https://<owner>.github.io/<repository>/"
+repository = "https://github.com/<owner>/<repository>"
+```
+
+The links stay hidden while these are missing, and the release script refuses to build. Check that `site/index.html` uses the same repository address, and add the download link to both READMEs.
+
+### 3. The app signature
 
 macOS ties the Accessibility permission to the app's signature, so every release must be signed with the same certificate.
 
