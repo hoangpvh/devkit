@@ -58,12 +58,14 @@ Without them the script uses `DevKit Local` from the login keychain. Back that c
 ## Every release
 
 1. Set the same version in `package.json` and `src-tauri/Cargo.toml`.
-2. In `CHANGELOG.md`, rename **Unreleased** to `<version> - <date>`. Users see this text in the update notice.
+2. In `CHANGELOG.md`, name the new section `<version> - <date>`. Users see this text in the update notice.
 3. Commit, then build:
 
    ```bash
    TAURI_SIGNING_PRIVATE_KEY=~/.tauri/devkit.key pnpm release
    ```
+
+   It asks for the password of the update key and stops if the key does not match the one built into the app. When macOS asks whether codesign may use `DevKit Local`, enter your login password and choose Allow.
 
 4. Rehearse the update: install the previous release, serve the new files locally, and update to them.
 5. Tag and publish:
@@ -73,7 +75,7 @@ Without them the script uses `DevKit Local` from the login keychain. Back that c
    ```
 
    ```bash
-   gh release create v<version> release/v<version>/* --title "DevKit <version>" --notes-from-tag
+   gh release create v<version> release/v<version>/* --title "DevKit <version>" --notes "$(jq -r .notes release/v<version>/latest.json)"
    ```
 
 6. Download the disk image from the public page with a browser, so that macOS marks it as downloaded. Install it on an account that never had DevKit, go through the first launch, and try every module.
