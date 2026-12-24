@@ -19,7 +19,7 @@ Tauri 2.13, React 19, Rust edition 2024, khoảng 7.100 dòng. 34 test Rust đ�
 | V3 | Tắt module Dịch thì icon bôi đen và phím tắt vẫn chạy | Công tắc không làm đúng điều nó nói |
 | V4 | Trạng thái "tắt ghi clipboard" do giao diện gửi xuống sau khi mở app. Trước lúc đó backend vẫn ghi | Ghi lịch sử dù đã tắt |
 | V5 | `clipboard.json` ghi đè trực tiếp, đọc lỗi thì coi như rỗng | Mất điện giữa lúc ghi là mất lịch sử và mục ghim |
-| V6 | File lịch sử tạo với quyền mặc định, ảnh không giới hạn kích thước, không giới hạn tổng dung lượng | User khác trên máy có thể đọc, ổ đĩa phình dần |
+| V6 | File lịch sử tạo với quyền mặc định, ảnh không giới hạn kích thước, không giới hạn tổng dung lượng | Ổ đĩa phình dần. Thư mục cha của macOS đã chặn user khác, nên quyền file 0600 chỉ là lớp bảo vệ thêm |
 | V7 | `csp: null`, quyền mở URL rộng, có quyền `reveal-item-in-dir` không dùng tới | Lỗ hổng giao diện sẽ có nhiều quyền hơn cần thiết |
 | V8 | Gọi MyMemory không có thời gian chờ tối đa | Mạng treo thì bảng dịch quay mãi |
 | V9 | Chỉ có tiếng Việt, kể cả thông báo lỗi từ Rust | Người ngoài Việt Nam không dùng được |

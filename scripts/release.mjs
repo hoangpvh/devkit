@@ -62,7 +62,7 @@ function checkReady({ version, updater }) {
 function checkBundle(app, executable) {
   read("codesign", ["--verify", "--deep", "--strict", app]);
   const requirement = read("codesign", ["-d", "-r-", app]);
-  if (requirement.includes("cdhash")) {
+  if (requirement.includes("cdhash") && !rehearsal) {
     fail("the app is signed ad hoc, so every update would lose the Accessibility permission");
   }
   if (readFileSync(executable).includes(homedir())) fail("the executable contains paths from this computer");
