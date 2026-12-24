@@ -5,6 +5,8 @@ import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 
 const DEBUG_PORT = 9222;
+const DEBUG_ARGUMENT = `--remote-debugging-port=${DEBUG_PORT}`;
+const WEBVIEW_POLICY = "HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
 const LABELS = ["main", "picker", "translator", "bubble", "keylock"];
 
 export const INSTALL_DIR = join(process.env.LOCALAPPDATA, "DevKit");
@@ -57,10 +59,14 @@ export function launch() {
   const child = spawn(EXECUTABLE, {
     detached: true,
     stdio: "ignore",
-    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${DEBUG_PORT}` },
+    env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: DEBUG_ARGUMENT },
   });
   child.unref();
 }
+
+/** The updater starts DevKit through Explorer, which does not pass on the environment of this script. */
+export const allowDebuggingAfterUpdate = () =>
+  execFileSync("reg", ["add", WEBVIEW_POLICY, "/v", "devkit.exe", "/d", DEBUG_ARGUMENT, "/f"], { stdio: "ignore" });
 
 /** One DevKit window, driven through the debugging port of its web view. */
 class Page {

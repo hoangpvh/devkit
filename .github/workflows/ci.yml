@@ -58,7 +58,6 @@ jobs:
           workspaces: src-tauri
       - run: rustup component add clippy
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
       - run: cargo clippy --all-targets --locked -- -D warnings
         working-directory: src-tauri
       - run: cargo test --locked

@@ -1,8 +1,9 @@
 # Reads one JSON request per line and answers with one JSON line. Acts on the real desktop: keys, mouse, clipboard, screen.
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @"
+Add-Type -ReferencedAssemblies System.Core -TypeDefinition @"
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -60,7 +61,10 @@ public static class Desktop {
             Rect rect; GetWindowRect(window, out rect);
             var title = Title(window);
             if (owner == process && title != "" && IsWindowVisible(window)) {
-                found.Add(new { title, x = rect.Left, y = rect.Top, width = rect.Right - rect.Left, height = rect.Bottom - rect.Top });
+                found.Add(new Hashtable {
+                    { "title", title }, { "x", rect.Left }, { "y", rect.Top },
+                    { "width", rect.Right - rect.Left }, { "height", rect.Bottom - rect.Top }
+                });
             }
             return true;
         }, IntPtr.Zero);
@@ -70,7 +74,7 @@ public static class Desktop {
     public static object Foreground() {
         var window = GetForegroundWindow();
         uint process; GetWindowThreadProcessId(window, out process);
-        return new { title = Title(window), process };
+        return new Hashtable { { "title", Title(window) }, { "process", process } };
     }
 }
 "@

@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 public class Canvas : Form {
     public Canvas() {
-        Text = "Test canvas"; StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(40, 330, 480, 160); BackColor = Color.White;
+        Text = "Test canvas"; StartPosition = FormStartPosition.Manual; Bounds = new Rectangle(40, 330, 480, 160); BackColor = Color.White; TopMost = true;
     }
     protected override void OnPaint(PaintEventArgs e) { e.Graphics.DrawString("drawn by hand", new Font("Segoe UI", 16), Brushes.Black, 20, 30); }
     protected override void OnKeyDown(KeyEventArgs e) {
@@ -20,6 +20,7 @@ public class Canvas : Form {
 $notes = New-Object System.Windows.Forms.Form
 $notes.Text = "Test notes"
 $notes.StartPosition = "Manual"
+$notes.TopMost = $true
 $notes.Bounds = New-Object System.Drawing.Rectangle 40, 60, 480, 240
 $box = New-Object System.Windows.Forms.TextBox
 $box.Multiline = $true

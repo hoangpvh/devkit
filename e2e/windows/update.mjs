@@ -1,7 +1,7 @@
 // Installs an older test build, offers it a tampered update and then the real one.
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { connect, install, launch, processIds, until } from "./app.mjs";
+import { allowDebuggingAfterUpdate, connect, install, launch, processIds, until } from "./app.mjs";
 import { check, finish, step } from "./report.mjs";
 
 const PORT = 8765;
@@ -28,6 +28,7 @@ const tryToInstall = async () => {
 };
 
 await step("installs the older version", async () => {
+  allowDebuggingAfterUpdate();
   await install(oldInstaller);
   launch();
   app = await connect();

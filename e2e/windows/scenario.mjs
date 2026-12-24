@@ -24,9 +24,9 @@ writeFileSync(copiedFile, "report");
 const desktop = new Desktop();
 const picture = (name) => desktop.screenshot(resolve(OUTPUT, `${name}.png`));
 const windows = () => desktop.windowsOf(processIds()[0]);
-const windowOf = async (title, width) => (await windows()).find((found) => found.title === title && (!width || found.width === width));
-const popover = () => windowOf("DevKit", 440);
-const bubble = () => windowOf("DevKit", 44);
+const windowOf = async (title, fits = () => true) => (await windows()).find((found) => found.title === title && fits(found));
+const popover = () => windowOf("DevKit", ({ width }) => width > 200);
+const bubble = () => windowOf("DevKit", ({ width }) => width <= 200);
 const picker = () => windowOf("DevKit Clipboard");
 const translator = () => windowOf("DevKit Translate");
 const overlay = () => windowOf("DevKit Keyboard Lock");
@@ -317,7 +317,6 @@ for (const language of ["en", "vi"]) {
       await app.main.colors(scheme);
       for (const [index, name] of names.entries()) {
         await app.main.click(name);
-        if (name === names.at(-1) && index > 0) await app.main.evaluate(`document.querySelector(".settings") ?? null`);
         await sleep(name === names[1] ? 2500 : 500);
         writeFileSync(`${OUTPUT}/${language}-${scheme}-${index}.png`, await app.main.screenshot());
       }
