@@ -276,6 +276,19 @@ footer {
   vertical-align: top;
 }
 
+.prose h3 {
+  margin: 32px 0 8px;
+  font-size: 19px;
+}
+
+.prose pre {
+  margin: 12px 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
 .prose code {
   overflow-wrap: anywhere;
   font-family: ui-monospace, "SF Mono", Menlo, monospace;
