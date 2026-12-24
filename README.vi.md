@@ -1,0 +1,21 @@
+# DevKit
+
+Bộ công cụ cho lập trình viên, nằm trên thanh menu của macOS: xem port nào đang bị chiếm và tắt nó, tìm app làm máy chậm, tìm lại thứ đã copy, dịch chữ đang bôi đen, khoá bàn phím để lau.
+
+Bản đầy đủ: [README tiếng Anh](README.md).
+
+| Module | Chức năng |
+|---|---|
+| **Ports** | Liệt kê port TCP đang lắng nghe kèm tiến trình, framework và thư mục dự án. Mở trên trình duyệt, copy URL, tắt tiến trình |
+| **Hệ thống** | CPU, bộ nhớ, ổ đĩa, mạng và các app tốn tài nguyên nhất, gộp tiến trình con theo app. CPU và RAM có thể hiện trên thanh menu |
+| **Clipboard** | 200 mục copy gần nhất, gồm chữ giữ định dạng và ảnh. Tìm, ghim, dán ngay tại con trỏ. Bỏ qua nội dung app mật khẩu đánh dấu bí mật và các app bạn chọn |
+| **Dịch** | Bôi đen chữ ở bất kỳ app nào rồi bấm icon, hoặc dùng phím tắt. Tự dịch Việt ↔ Anh, hoặc sang Nhật, Hàn, Trung. Đọc to bằng giọng có sẵn của macOS |
+| **Tiện ích** | Khoá bàn phím để lau máy. Giữ máy thức trong thời gian bạn chọn |
+
+Phím tắt mặc định: **⌘⇧Space** mở hoặc ẩn DevKit, **⌘⇧V** mở bảng Clipboard, **⌃⌥T** dịch đoạn đang bôi đen. Đổi được trong Cài đặt.
+
+Cần máy Mac chip Apple, macOS 13 trở lên.
+
+Quyền Trợ năng dùng để dán thẳng vào app đang mở, đọc chữ bạn bôi đen và chặn bàn phím khi khoá. Không cấp quyền thì các phần còn lại vẫn dùng được.
+
+DevKit không có tài khoản và không thu thập thống kê. Lịch sử clipboard chỉ nằm trên máy. Chữ chỉ được gửi tới MyMemory khi bạn dịch và sau khi bạn đồng ý. Xem [DevKit lưu gì và gửi gì](PRIVACY.md) (tiếng Anh).

@@ -257,7 +257,9 @@ fn show(app: &AppHandle, anchor: Anchor) {
 }
 
 fn hide(app: &AppHandle) {
-    app.state::<BubbleState>().generation.fetch_add(1, Ordering::SeqCst);
+    let state = app.state::<BubbleState>();
+    state.generation.fetch_add(1, Ordering::SeqCst);
+    *state.offer.lock().unwrap() = None;
     if let Some(window) = app.get_webview_window(BUBBLE_WINDOW)
         && window.is_visible().unwrap_or(false)
     {

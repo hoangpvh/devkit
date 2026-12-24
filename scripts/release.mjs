@@ -50,8 +50,8 @@ function checkReady({ version, updater }) {
   if (!updater.pubkey || updater.endpoints.length === 0) {
     fail("the updater has no public key or address, so people who install this build could never update it");
   }
-  if (!process.env.TAURI_SIGNING_PRIVATE_KEY && !process.env.TAURI_SIGNING_PRIVATE_KEY_PATH) {
-    fail("set TAURI_SIGNING_PRIVATE_KEY_PATH to the update signing key");
+  if (!process.env.TAURI_SIGNING_PRIVATE_KEY) {
+    fail("set TAURI_SIGNING_PRIVATE_KEY to the path of the update signing key");
   }
   if (rehearsal) return;
   if (read("git", ["status", "--porcelain"])) fail("commit or discard local changes first");

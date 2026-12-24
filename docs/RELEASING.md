@@ -1,0 +1,75 @@
+# Releasing DevKit
+
+A release is a disk image for new users, a signed archive for the updater, and `latest.json`, which tells installed copies that a new version exists. `pnpm release` builds all three into `release/v<version>/`. It never uploads anything.
+
+## Once, before the first release
+
+### 1. The update signing key
+
+Installed copies only accept updates signed with this key. **If it is lost, nobody who already installed DevKit can be updated again.** If it leaks, someone else can sign updates.
+
+Create it yourself, and choose the password when asked:
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/devkit.key
+```
+
+Keep the key file and its password in your password manager, plus one more copy that is not on this Mac. Neither belongs in the repository, and `.gitignore` already excludes `*.key`.
+
+Put the contents of `~/.tauri/devkit.key.pub` in `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`, and set the address:
+
+```json
+"endpoints": ["https://github.com/<owner>/<repository>/releases/latest/download/latest.json"]
+```
+
+The release script stops if either is missing, because a copy released without them can never update itself.
+
+### 2. The app signature
+
+macOS ties the Accessibility permission to the app's signature, so every release must be signed with the same certificate.
+
+| | Apple Developer ID | Self-signed `DevKit Local` |
+|---|---|---|
+| Cost | 99 USD a year | Free |
+| First launch | A normal "downloaded from the Internet" question | Blocked, until people choose Open Anyway in System Settings → Privacy & Security and enter their password |
+
+Moving from self-signed to Developer ID later works, but everyone has to grant the Accessibility permission once more.
+
+With a Developer ID, set these before `pnpm release`, and Tauri signs and notarizes the app:
+
+```bash
+export APPLE_SIGNING_IDENTITY="Developer ID Application: <name> (<team>)"
+export APPLE_API_ISSUER="<issuer id>" APPLE_API_KEY="<key id>" APPLE_API_KEY_PATH="<path to the .p8 file>"
+```
+
+Without them the script uses `DevKit Local` from the login keychain. Back that certificate up as well: a new certificate with the same name is still a different signature.
+
+## Every release
+
+1. Set the same version in `package.json` and `src-tauri/Cargo.toml`.
+2. In `CHANGELOG.md`, rename **Unreleased** to `<version> - <date>`. Users see this text in the update notice.
+3. Commit, then build:
+
+   ```bash
+   TAURI_SIGNING_PRIVATE_KEY=~/.tauri/devkit.key pnpm release
+   ```
+
+4. Rehearse the update: install the previous release, serve the new files locally, and update to them.
+5. Tag and publish:
+
+   ```bash
+   git tag v<version> && git push origin main v<version>
+   ```
+
+   ```bash
+   gh release create v<version> release/v<version>/* --title "DevKit <version>" --notes-from-tag
+   ```
+
+6. Download the disk image from the public page with a browser, so that macOS marks it as downloaded. Install it on an account that never had DevKit, go through the first launch, and try every module.
+7. On a Mac with the previous version, choose Settings → Check now and install the update.
+
+Only call a version released after steps 6 and 7.
+
+## If a release is bad
+
+Copies that already updated cannot go back, because the updater refuses older versions. Fix the problem and publish a higher version. To stop more people from getting the bad one, mark its GitHub release as a pre-release: the `latest` address then points to the previous version again.
