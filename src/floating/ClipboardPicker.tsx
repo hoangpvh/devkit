@@ -4,7 +4,9 @@ import { Pin, ShieldCheck, X } from "lucide-react";
 import { requestAccessibility, useAccessibilityGranted } from "../lib/accessibility";
 import { ErrorBanner } from "../components/ErrorText";
 import { timeAgo } from "../lib/format";
+import { isWindows } from "../lib/platform";
 import { useTranslator } from "../lib/preferences";
+import { hasCommandKey } from "../lib/shortcuts";
 import { useTauriEvent } from "../lib/useTauriEvent";
 import { useTransientError } from "../lib/useTransientError";
 import { ClearHistoryButton } from "../modules/clipboard/ClearHistoryButton";
@@ -22,6 +24,8 @@ import { useClipboardHistory } from "../modules/clipboard/useClipboardHistory";
 
 const QUICK_PICK_COUNT = 9;
 const PREVIEW_CHARS = 600;
+
+const quickPickLabel = (number: number) => (isWindows() ? `Ctrl+${number}` : `⌘${number}`);
 
 function firstLine(text: string): string {
   return text.trim().split("\n")[0];
@@ -70,7 +74,7 @@ export function ClipboardPicker() {
     } else if (event.key === "Enter") {
       event.preventDefault();
       choose(current, event.altKey);
-    } else if (event.metaKey && /^Digit[1-9]$/.test(event.code)) {
+    } else if (hasCommandKey(event) && /^Digit[1-9]$/.test(event.code)) {
       event.preventDefault();
       choose(visible[Number(event.code.slice(5)) - 1], event.altKey);
     }
@@ -105,7 +109,7 @@ export function ClipboardPicker() {
             {item.image && <img className="picker-thumb" src={imageSrc(item.image)} alt="" loading="lazy" />}
             <span className="picker-text">{item.image ? describeClip(t, item) : firstLine(item.text)}</span>
             <span className="picker-hint">
-              {index < QUICK_PICK_COUNT ? `⌘${index + 1}` : timeAgo(t, item.copiedAt)}
+              {index < QUICK_PICK_COUNT ? quickPickLabel(index + 1) : timeAgo(t, item.copiedAt)}
             </span>
             <button
               className="picker-delete"

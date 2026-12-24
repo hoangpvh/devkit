@@ -29,4 +29,6 @@ describe("countdown", () => {
 it("shortens the home folder", () => {
   expect(shortenPath("/Users/someone/code/app")).toBe("~/code/app");
   expect(shortenPath("/opt/app")).toBe("/opt/app");
+  expect(shortenPath("C:\\Users\\someone\\code")).toBe("~\\code");
+  expect(shortenPath("D:\\work")).toBe("D:\\work");
 });

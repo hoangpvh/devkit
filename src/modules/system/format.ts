@@ -1,4 +1,5 @@
 import type { Translator } from "../../i18n/messages";
+import { isWindows } from "../../lib/platform";
 
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 const MINUTES_PER_HOUR = 60;
@@ -18,8 +19,9 @@ function formatWithBase(t: Translator, base: number, bytes: number): string {
 
 export const formatBytes = (t: Translator, bytes: number) => formatWithBase(t, 1000, bytes);
 
-// macOS counts memory in powers of 1024 and disks in powers of 1000, but writes GB for both.
+// Both systems write GB, but macOS counts disks in powers of 1000 and Windows, like memory, in powers of 1024.
 export const formatMemory = (t: Translator, bytes: number) => formatWithBase(t, 1024, bytes);
+export const formatDisk = (t: Translator, bytes: number) => formatWithBase(t, isWindows() ? 1024 : 1000, bytes);
 
 export const formatRate = (t: Translator, bytesPerSec: number) => `${formatBytes(t, bytesPerSec)}/s`;
 

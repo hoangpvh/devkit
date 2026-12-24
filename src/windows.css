@@ -1,0 +1,38 @@
+:root[data-platform="windows"] {
+  --surface: #f7f7fa;
+  --mono: "Cascadia Mono", Consolas, monospace;
+
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-platform="windows"] {
+    --surface: #232327;
+  }
+}
+
+[data-platform="windows"] ::-webkit-scrollbar {
+  width: 10px;
+}
+
+[data-platform="windows"] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 5px;
+  background: var(--text-muted) content-box;
+}
+
+.taskbar-picture {
+  height: 44px;
+}
+
+.taskbar-picture .menu-bar-devkit img {
+  filter: none;
+}
+
+.taskbar-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 11px;
+  line-height: 1.35;
+}

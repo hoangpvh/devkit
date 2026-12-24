@@ -5,25 +5,29 @@ import { ErrorBanner } from "../components/ErrorText";
 import { PermissionButtons } from "../components/PermissionPrompt";
 import { Toggle } from "../components/Toggle";
 import { useAccessibilityGranted } from "../lib/accessibility";
+import { isWindows } from "../lib/platform";
 import { usePreferences } from "../lib/preferences";
 import { formatAccelerator, useShortcut } from "../lib/shortcuts";
 import { LanguagePicker } from "../settings/LanguagePicker";
 import { useUpdatesSupported } from "../updates/useUpdates";
 import { MenuBarPicture } from "./MenuBarPicture";
+import { TaskbarPicture } from "./TaskbarPicture";
 
-const STEPS = [WhereItLives, AccessibilityStep, PrivacyStep];
+const MAC_STEPS = [WhereItLives, AccessibilityStep, PrivacyStep];
+const WINDOWS_STEPS = [WhereItLives, PrivacyStep];
 
 export function Onboarding() {
   const { saveError, t, update } = usePreferences();
   const [step, setStep] = useState(0);
-  const Step = STEPS[step];
-  const isLast = step === STEPS.length - 1;
+  const steps = isWindows() ? WINDOWS_STEPS : MAC_STEPS;
+  const Step = steps[step];
+  const isLast = step === steps.length - 1;
 
   return (
     <div className="shell onboarding">
       <header className="onboarding-header">
         <img src="/devkit-icon.png" alt="" width={36} height={36} />
-        <span className="muted">{t("welcome.step", { current: step + 1, total: STEPS.length })}</span>
+        <span className="muted">{t("welcome.step", { current: step + 1, total: steps.length })}</span>
         <LanguagePicker />
       </header>
       <main className="onboarding-body">
@@ -57,7 +61,7 @@ function WhereItLives() {
   return (
     <>
       <h1>{t("welcome.title")}</h1>
-      <MenuBarPicture />
+      {isWindows() ? <TaskbarPicture /> : <MenuBarPicture />}
       <p>{t("welcome.body")}</p>
       {shortcut && <p>{t(binding.registered ? "welcome.shortcut" : "welcome.shortcutBusy", { shortcut })}</p>}
       <p className="muted">{t("welcome.hiddenIcon")}</p>
