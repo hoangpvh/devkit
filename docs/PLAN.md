@@ -157,7 +157,7 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ D1. Đã chọn cách ký. *Tự ký, không notarize. README và trang tải về hướng dẫn cách mở lần đầu*
 - ✅ D2. Cập nhật từ bản N lên N+1 chạy được. *Bản thử 0.9.0 lên 0.9.1 bằng nút trong app, giữ nguyên cài đặt và phím tắt. Còn phải lặp lại với bản công khai, xem R3*
 - ✅ D3. Gói cập nhật bị sửa thì bị từ chối. *Sai một bit: từ chối. Gói cũ khai là bản mới: từ chối. Bản cũ hơn: không được mời cài*
-- ⏸ D4. Khoá ký cập nhật chính thức do Hoàng tạo và sao lưu
+- ⬜ D4. Khoá ký cập nhật chính thức do Hoàng tạo và sao lưu. *Đã tạo ngày 24/12/2026. Còn chờ Hoàng xác nhận bản sao lưu ngoài máy*
 - ✅ D5. Giấy phép, tên sản phẩm đã chốt. *MIT, DevKit*
 
 **Phát hành**

@@ -169,7 +169,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDY0MjQ0OEM3RjdCOUVBOEQKUldTTjZybjN4MGdrWkdCRVN6dnVyTmJaQ0pIWERibW8wNlJ2aHIyUzRzNldPejhMYm1vUFBaangK",
       "endpoints": ["https://github.com/hoangpvh/devkit/releases/latest/download/latest.json"],
       "requireSignedVersion": true
     }
