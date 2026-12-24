@@ -2,6 +2,8 @@
 
 Cập nhật: 24/12/2026. Trạng thái từng mục nằm ở [phần 8](#8-checklist-production).
 
+"Bản thử" ở phần 8 là app đóng gói thật với tên và mã định danh riêng (`DevKit Test`), ký ad-hoc, hardened runtime bật, chạy kịch bản tự động ngay trong cửa sổ của nó ngày 24/12/2026.
+
 ## 1. Mục tiêu
 
 Một người lạ tải DevKit 1.0 về máy Mac, cài được, hiểu vì sao app xin quyền, dùng được mọi module và nhận được bản cập nhật tiếp theo. App có người bảo trì: mỗi bản phát hành có số phiên bản, changelog, test chạy tự động và cách báo lỗi.
@@ -121,28 +123,28 @@ Kho mã và bản tải đặt trên GitHub Releases. App đọc `latest.json` t
 Ký hiệu: ✅ đã kiểm chứng, ⬜ chưa, ⏸ chờ quyết định của Hoàng.
 
 **Mã nguồn**
-- ⬜ P1. Kho Git không chứa bí mật, dữ liệu cá nhân hay phần mềm của người khác
-- ⬜ P2. Lint, kiểm tra kiểu, test Rust và test giao diện đều qua bằng một lệnh
-- ⏸ P3. CI chạy qua trên GitHub
+- ✅ P1. Kho Git không chứa bí mật, dữ liệu cá nhân hay phần mềm của người khác. *Quét mọi commit tìm đường dẫn cá nhân, email, khoá; `installers/` bị loại*
+- ✅ P2. Lint, kiểm tra kiểu, test Rust và test giao diện đều qua bằng một lệnh. *`pnpm check`: 53 test Rust, 278 test giao diện*
+- ⏸ P3. CI chạy qua trên GitHub. *File đã có, chưa chạy vì chưa có kho*
 
 **An toàn và riêng tư**
-- ⬜ S1. CSP chặt hoạt động trên bản đóng gói, không có lỗi vi phạm
-- ⬜ S2. Hardened runtime bật, mọi module vẫn chạy
-- ⬜ S3. Không có chữ nào rời máy trước khi người dùng đồng ý
-- ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật
-- ⬜ S5. Lịch sử clipboard: quyền file 0600, có giới hạn, xoá hết được, bỏ qua app được chọn
-- ⬜ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app
+- ✅ S1. CSP chặt hoạt động trên bản đóng gói. *Bản thử: cả 5 cửa sổ không có vi phạm nào ngoài hai phép thử cố ý (script nội tuyến và gọi ra ngoài), cả hai đều bị chặn*
+- ⬜ S2. Hardened runtime bật, mọi module vẫn chạy. *Bản thử: Ports, Hệ thống, Clipboard, Dịch, giữ máy thức chạy được. Còn mở: các phần cần quyền Trợ năng, xem mục "Còn phải thử tay"*
+- ✅ S3. Không có chữ nào rời máy trước khi người dùng đồng ý. *Bản thử: backend trả lỗi `consentRequired`, sau khi đồng ý thì dịch được*
+- ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật. *Test Rust với clipboard riêng đã qua. Còn mở: thử với app thật*
+- ✅ S5. Lịch sử clipboard: quyền file 0600, có giới hạn, xoá hết được, bỏ qua app được chọn. *Bản thử: file 0600, thư mục 0700, xoá hết thì ảnh cũng mất khỏi đĩa. Giới hạn và app bị bỏ qua: test Rust*
+- ✅ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app. *Bản thử: phím tắt được nhả ra. Ghi clipboard và icon bôi đen: test Rust*
 
 **Trải nghiệm**
-- ⬜ U1. Người mới hiểu DevKit ở đâu và vì sao cần quyền Trợ năng
-- ⬜ U2. Không cấp quyền thì phần còn lại vẫn dùng được, chỗ cần quyền nói rõ
-- ⬜ U3. Tiếng Anh và tiếng Việt đầy đủ
-- ⬜ U4. CPU và bộ nhớ đã đo và ghi lại
+- ✅ U1. Người mới hiểu DevKit ở đâu và vì sao cần quyền Trợ năng. *Ba bước hướng dẫn chạy đúng trên bản thử. Chưa có người lạ nào đọc thử*
+- ✅ U2. Không cấp quyền thì phần còn lại vẫn dùng được, chỗ cần quyền nói rõ. *Bản thử chạy hoàn toàn không có quyền này*
+- ✅ U3. Tiếng Anh và tiếng Việt đầy đủ. *Kiểu dữ liệu bắt buộc đủ bản dịch, đã xem từng màn hình ở cả hai thứ tiếng*
+- ✅ U4. CPU và bộ nhớ đã đo và ghi lại. *[PERFORMANCE.md](PERFORMANCE.md)*
 
 **Phân phối**
 - ⏸ D1. Chọn cách ký, và nếu chọn A thì bản tải về đã notarize
-- ⬜ D2. Cập nhật từ bản N lên N+1 chạy được
-- ⬜ D3. Gói cập nhật bị sửa thì bị từ chối
+- ✅ D2. Cập nhật từ bản N lên N+1 chạy được. *Bản thử 0.9.0 lên 0.9.1 bằng nút trong app, giữ nguyên cài đặt và phím tắt. Còn phải lặp lại với bản công khai, xem R3*
+- ✅ D3. Gói cập nhật bị sửa thì bị từ chối. *Sai một bit: từ chối. Gói cũ khai là bản mới: từ chối. Bản cũ hơn: không được mời cài*
 - ⏸ D4. Khoá ký cập nhật chính thức do Hoàng tạo và sao lưu
 - ⏸ D5. Giấy phép, tên sản phẩm đã chốt
 
@@ -150,3 +152,14 @@ Ký hiệu: ✅ đã kiểm chứng, ⬜ chưa, ⏸ chờ quyết định của 
 - ⏸ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit
 - ⏸ R2. Từng module đã thử trên bản tải về đó
 - ⏸ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp
+
+### Còn phải thử tay
+
+Các phần này cần quyền Trợ năng hoặc chạm vào clipboard và bàn phím thật, nên phải có Hoàng ngồi trước máy:
+
+1. Cấp quyền Trợ năng cho bản sẽ phát hành, rồi thử icon cạnh chữ bôi đen và phím tắt dịch.
+2. Dán từ bảng Clipboard thẳng vào app khác.
+3. Dịch trong app không cho đọc chữ bôi đen, khi clipboard đang chứa một file.
+4. Khoá bàn phím và mở khoá.
+5. Mở cùng máy, đăng xuất rồi đăng nhập lại.
+6. Cập nhật một lần và kiểm tra quyền Trợ năng còn nguyên. Bản thử ký ad-hoc nên chưa trả lời được câu này.
