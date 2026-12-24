@@ -1,5 +1,7 @@
 # DevKit
 
+[![CI](https://github.com/hoangpvh/devkit/actions/workflows/ci.yml/badge.svg)](https://github.com/hoangpvh/devkit/actions/workflows/ci.yml)
+
 A menu bar toolkit for developers on macOS. See what is holding a port and stop it, find what is slowing the Mac down, search what you copied, translate selected text, and lock the keyboard to clean it.
 
 Built with Tauri 2, Rust, React and TypeScript. The interface is in English and Vietnamese.
@@ -30,9 +32,15 @@ Every module can be turned off, and a module that is off does nothing in the bac
 
 You can change all three in Settings.
 
-## Requirements
+## Install
 
-A Mac with Apple silicon and macOS 13 or later.
+You need a Mac with Apple silicon and macOS 13 or later.
+
+1. Download [DevKit.dmg](https://github.com/hoangpvh/devkit/releases/latest/download/DevKit.dmg), open it and drag DevKit into Applications.
+2. Open DevKit. macOS says it could not verify the app, because DevKit is not registered with Apple's paid developer programme. Choose **Done**.
+3. In System Settings → Privacy & Security, scroll down and choose **Open Anyway**, then enter your password.
+
+You do this once. DevKit then checks for new versions daily and asks before installing one.
 
 ## The Accessibility permission
 
@@ -83,5 +91,9 @@ src-tauri/src/         backend (Rust)
 ```
 
 To add a module, export a `DevModule` from `src/modules/<name>/index.ts`, add it to the registry, and add its id to `ModuleId` in both `src/lib/preferences.ts` and `src-tauri/src/preferences.rs`.
+
+## Licence
+
+[MIT](LICENSE). DevKit includes open source packages under [their own licences](src-tauri/resources/THIRD-PARTY-LICENSES.txt).
 
 [Release steps](docs/RELEASING.md) · [Changes](CHANGELOG.md) · [Measured CPU and memory](docs/PERFORMANCE.md) · [Tiếng Việt](README.vi.md)

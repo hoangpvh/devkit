@@ -2,7 +2,10 @@
 name = "devkit"
 version = "1.0.0"
 description = "Developer toolkit for the macOS menu bar"
-authors = []
+authors = ["Pham Van Hoang"]
+license = "MIT"
+homepage = "https://hoangpvh.github.io/devkit/"
+repository = "https://github.com/hoangpvh/devkit"
 edition = "2024"
 
 [lib]
