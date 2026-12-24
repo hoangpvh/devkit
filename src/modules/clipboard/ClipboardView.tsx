@@ -1,14 +1,23 @@
-import { useState, type KeyboardEvent } from "react";
-import { EyeOff, Pin, PinOff, Search, X } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { EyeOff, Pin, PinOff, Search, ShieldCheck, X } from "lucide-react";
 import { ErrorBanner } from "../../components/ErrorText";
 import { PermissionPrompt } from "../../components/PermissionPrompt";
-import { useAccessibilityGranted } from "../../lib/accessibility";
-import { toAppError } from "../../lib/errors";
+import { requestAccessibility, useAccessibilityGranted } from "../../lib/accessibility";
 import { timeAgo } from "../../lib/format";
 import { useTranslator } from "../../lib/preferences";
 import { useTransientError } from "../../lib/useTransientError";
 import { useTransientFlag } from "../../lib/useTransientFlag";
-import { copyClip, deleteClip, imageSrc, matchesClip, pasteClip, togglePin, type ClipItem } from "./api";
+import {
+  clearClips,
+  copyClip,
+  deleteClip,
+  describeClip,
+  imageSrc,
+  matchesClip,
+  pasteClip,
+  togglePin,
+  type ClipItem,
+} from "./api";
 import { ClearHistoryButton } from "./ClearHistoryButton";
 import { IgnoredApps } from "./IgnoredApps";
 import { useClipboardHistory } from "./useClipboardHistory";
@@ -27,26 +36,30 @@ function ClipMeta({ item }: { item: ClipItem }) {
 
 export function ClipboardView() {
   const t = useTranslator();
-  const { items, saveError } = useClipboardHistory();
+  const { items: loaded, saveError } = useClipboardHistory();
+  const items = loaded ?? [];
   const granted = useAccessibilityGranted();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
+  const [highlighted, setHighlighted] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
   const [showIgnored, setShowIgnored] = useState(false);
   const [askPermission, setAskPermission] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showCopied, flashCopied] = useTransientFlag(FEEDBACK_MS);
-  const [actionError, setActionError] = useTransientError();
+  const { error: actionError, attempt } = useTransientError();
 
   const visible = items.filter((item) => matchesClip(t, item, query));
+  const selected = Math.max(Math.min(highlighted, visible.length - 1), 0);
 
   async function copy(item: ClipItem) {
-    try {
-      await copyClip(item.id);
-      setCopiedId(item.id);
-      flashCopied();
-    } catch (reason) {
-      setActionError(toAppError(reason));
-    }
+    if (!(await attempt(copyClip(item.id)))) return;
+    setCopiedId(item.id);
+    flashCopied();
+  }
+
+  function highlight(index: number) {
+    setHighlighted(index);
+    listRef.current?.children[index]?.scrollIntoView({ block: "nearest" });
   }
 
   async function paste(item: ClipItem, plainText: boolean) {
@@ -55,18 +68,18 @@ export function ClipboardView() {
       await copy(item);
       return;
     }
-    pasteClip(item.id, plainText).catch((reason) => setActionError(toAppError(reason)));
+    await attempt(pasteClip(item.id, plainText));
   }
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setSelected((index) => Math.max(0, Math.min(index + 1, visible.length - 1)));
+      highlight(Math.max(0, Math.min(selected + 1, visible.length - 1)));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setSelected((index) => Math.max(index - 1, 0));
+      highlight(Math.max(selected - 1, 0));
     } else if (event.key === "Enter" && event.target instanceof HTMLInputElement && visible[selected]) {
-      paste(visible[selected], event.altKey);
+      void paste(visible[selected], event.altKey);
     }
   }
 
@@ -81,7 +94,7 @@ export function ClipboardView() {
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              setSelected(0);
+              setHighlighted(0);
             }}
           />
         </div>
@@ -93,22 +106,22 @@ export function ClipboardView() {
         >
           <EyeOff size={14} />
         </button>
-        <ClearHistoryButton items={items} />
+        <ClearHistoryButton items={items} onClear={() => attempt(clearClips())} />
       </div>
 
       {showIgnored && <IgnoredApps />}
       {askPermission && granted === false && <PermissionPrompt />}
 
-      <ul className="clip-list">
+      <ul className="clip-list" ref={listRef}>
         {visible.map((item, index) => (
           <li
             key={item.id}
             className={`clip-row ${index === selected ? "selected" : ""}`}
-            onMouseEnter={() => setSelected(index)}
+            onMouseMove={() => setHighlighted(index)}
             onClick={() => copy(item)}
           >
             {item.image ? (
-              <img className="clip-image" src={imageSrc(item.image)} alt="" loading="lazy" />
+              <img className="clip-image" src={imageSrc(item.image)} alt={describeClip(t, item)} loading="lazy" />
             ) : (
               <div className="clip-text">{item.text}</div>
             )}
@@ -123,14 +136,14 @@ export function ClipboardView() {
                 <button
                   className="icon-button"
                   title={item.pinned ? t("clipboard.unpin") : t("clipboard.pin")}
-                  onClick={() => togglePin(item.id)}
+                  onClick={() => attempt(togglePin(item.id))}
                 >
                   {item.pinned ? <PinOff size={13} /> : <Pin size={13} />}
                 </button>
                 <button
                   className="icon-button danger"
                   title={t("clipboard.delete")}
-                  onClick={() => deleteClip(item.id)}
+                  onClick={() => attempt(deleteClip(item.id))}
                 >
                   <X size={14} />
                 </button>
@@ -138,8 +151,8 @@ export function ClipboardView() {
             </div>
           </li>
         ))}
-        {visible.length === 0 && (
-          <li className="empty">{query ? t("clipboard.noMatch") : t("clipboard.empty")}</li>
+        {loaded && visible.length === 0 && (
+          <li className="empty">{query.trim() ? t("clipboard.noMatch") : t("clipboard.empty")}</li>
         )}
       </ul>
 
@@ -147,7 +160,16 @@ export function ClipboardView() {
 
       <footer className="statusbar">
         <span>{t.plural("clipboard.items", items.length)}</span>
-        <span>{t("clipboard.hint")}</span>
+        {granted === false ? (
+          <span className="paste-off">
+            {t("clipboard.copyOnly")}
+            <button className="link-button" onClick={requestAccessibility}>
+              <ShieldCheck size={12} /> {t("clipboard.enablePaste")}
+            </button>
+          </span>
+        ) : (
+          <span>{t("clipboard.hint")}</span>
+        )}
       </footer>
     </div>
   );

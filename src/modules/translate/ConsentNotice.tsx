@@ -1,10 +1,13 @@
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { ErrorText } from "../../components/ErrorText";
 import { usePreferences } from "../../lib/preferences";
+import { useTransientError } from "../../lib/useTransientError";
 
 const TERMS_URL = "https://mymemory.translated.net/terms-and-conditions";
 
 export function ConsentNotice() {
   const { t, update } = usePreferences();
+  const { error, attempt } = useTransientError();
   return (
     <div className="consent" role="region" aria-label={t("consent.title")}>
       <div className="consent-text">
@@ -17,9 +20,10 @@ export function ConsentNotice() {
         <button className="primary-button small" onClick={() => update({ translationConsent: true })}>
           {t("consent.accept")}
         </button>
-        <button className="link-button" onClick={() => openUrl(TERMS_URL)}>
+        <button className="link-button" onClick={() => attempt(openUrl(TERMS_URL))}>
           {t("consent.terms")}
         </button>
+        {error && <ErrorText error={error} />}
       </div>
     </div>
   );

@@ -24,7 +24,7 @@ it("hides macOS ports until asked", async () => {
   await renderWithBackend(<PortsView />, { commands: ports });
   expect(await screen.findByText("5173")).toBeInTheDocument();
   expect(screen.queryByText("5000")).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("checkbox", { name: "Hide 1 from macOS" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Hide 1 macOS port" }));
   expect(screen.getByText("5000")).toBeInTheDocument();
 });
 
@@ -63,4 +63,19 @@ it("does not claim there are no ports when they could not be read", async () => 
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(screen.queryByText(/ports in use/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Nothing is listening/)).not.toBeInTheDocument();
+});
+
+it("does not say nothing is listening while macOS ports are hidden", async () => {
+  await renderWithBackend(<PortsView />, {
+    commands: { list_ports: () => [port({ port: 5000, process: "ControlCenter", isSystem: true })] },
+  });
+  expect(await screen.findByText("Only macOS itself is listening")).toBeInTheDocument();
+});
+
+it("offers no browser link for a database", async () => {
+  await renderWithBackend(<PortsView />, {
+    commands: { list_ports: () => [port({ port: 5432, process: "postgres", command: "postgres" })] },
+  });
+  expect(await screen.findByRole("button", { name: "Copy localhost:5432" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /^Open/ })).not.toBeInTheDocument();
 });

@@ -11,9 +11,15 @@ export default tseslint.config(
   reactHooks.configs.flat.recommended,
   {
     files: ["src/**/*.{ts,tsx}"],
-    languageOptions: { globals: globals.browser },
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
     plugins: { "react-refresh": reactRefresh },
-    rules: { "react-refresh/only-export-components": ["warn", { allowConstantExport: true }] },
+    rules: {
+      "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      "@typescript-eslint/no-floating-promises": "error",
+    },
   },
   {
     files: ["*.{js,ts}", "scripts/**/*.{js,mjs}"],

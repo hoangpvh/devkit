@@ -1,18 +1,19 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ShieldCheck } from "lucide-react";
 import { ErrorText } from "../../components/ErrorText";
+import { requestAccessibility, useAccessibilityGranted } from "../../lib/accessibility";
 import { toAppError, type AppError } from "../../lib/errors";
-import { useTranslator } from "../../lib/preferences";
+import { usePreferences, useTranslator } from "../../lib/preferences";
 import { formatAccelerator, useShortcut } from "../../lib/shortcuts";
 import { saveEmail, savedEmail } from "./api";
 
 export function QuotaFooter({ onEmailChanged }: { onEmailChanged: () => void }) {
   const t = useTranslator();
-  const shortcut = useShortcut("translateClipboard");
   const [email, setEmail] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
   useEffect(() => {
-    savedEmail().then(setEmail);
+    void savedEmail().then(setEmail);
   }, []);
 
   function onSaved(saved: string | null) {
@@ -25,7 +26,7 @@ export function QuotaFooter({ onEmailChanged }: { onEmailChanged: () => void }) 
 
   return (
     <footer className="statusbar">
-      <span>{t("translate.hint", { shortcut: shortcut ? formatAccelerator(shortcut.accelerator) : "" })}</span>
+      <SelectionHint />
       <span>
         {email ? t("translate.quotaEmail") : t("translate.quotaFree")} ·{" "}
         <button className="link-button" title={email ?? undefined} onClick={() => setEditing(true)}>
@@ -34,6 +35,25 @@ export function QuotaFooter({ onEmailChanged }: { onEmailChanged: () => void }) 
       </span>
     </footer>
   );
+}
+
+function SelectionHint() {
+  const { preferences, t } = usePreferences();
+  const granted = useAccessibilityGranted();
+  const binding = useShortcut("translateClipboard");
+
+  if (granted === false) {
+    return (
+      <button className="link-button" onClick={requestAccessibility}>
+        <ShieldCheck size={12} /> {t("translate.enableAnywhere")}
+      </button>
+    );
+  }
+  const shortcut = binding?.registered ? formatAccelerator(binding.accelerator) : null;
+  if (preferences.selectionBubble) {
+    return <span>{shortcut ? t("translate.hint", { shortcut }) : t("translate.hintIcon")}</span>;
+  }
+  return <span>{shortcut && t("translate.hintShortcut", { shortcut })}</span>;
 }
 
 interface EmailFormProps {

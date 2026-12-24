@@ -21,7 +21,7 @@ libc = "0.2"
 reqwest = { version = "0.13", features = ["json", "query"] }
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSDictionary", "NSValue", "NSData", "NSGeometry", "NSLocale"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSDictionary", "NSValue", "NSData", "NSGeometry", "NSLocale", "NSFileManager", "NSURL", "NSError"] }
 objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSBitmapImageRep", "NSImageRep", "NSWorkspace", "NSRunningApplication", "NSEvent", "NSApplication", "NSResponder", "NSWindow", "NSPanel", "NSScreen", "block2"] }
 sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk", "network"] }
 tauri-plugin-updater = "2"

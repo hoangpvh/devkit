@@ -70,6 +70,15 @@ fn stop_session(state: &AwakeState) {
     }
 }
 
+/// A module that is off has no button left to end this with.
+pub fn stop(app: &AppHandle) {
+    let state = app.state::<AwakeState>();
+    if state.session.lock().unwrap().is_some() {
+        stop_session(&state);
+        changed(app);
+    }
+}
+
 fn watch_until_exit(app: AppHandle, pid: u32) {
     thread::spawn(move || {
         loop {

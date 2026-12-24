@@ -44,8 +44,12 @@ function changelogFor(version) {
 
 function checkReady({ version, updater }) {
   if (process.arch !== "arm64" || process.platform !== "darwin") fail("build on a Mac with Apple silicon");
-  const cargoVersion = readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "(.+)"/m)?.[1];
+  const cargo = readFileSync("src-tauri/Cargo.toml", "utf8");
+  const cargoVersion = cargo.match(/^version = "(.+)"/m)?.[1];
   const packageVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+  if (!rehearsal && !(/^homepage = "https:/m.test(cargo) && /^repository = "https:/m.test(cargo))) {
+    fail("Cargo.toml needs the https homepage and repository that the About section links to");
+  }
   if (cargoVersion !== packageVersion) fail(`Cargo.toml says ${cargoVersion}, package.json says ${packageVersion}`);
   if (!updater.pubkey || updater.endpoints.length === 0) {
     fail("the updater has no public key or address, so people who install this build could never update it");

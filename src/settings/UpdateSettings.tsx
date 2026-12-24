@@ -1,18 +1,14 @@
-import { useEffect, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
 import { ErrorText } from "../components/ErrorText";
 import { Toggle } from "../components/Toggle";
 import { usePreferences } from "../lib/preferences";
-import type { useUpdates } from "../updates/useUpdates";
+import { useUpdatesSupported, type useUpdates } from "../updates/useUpdates";
 
 export function UpdateSettings({ updates }: { updates: ReturnType<typeof useUpdates> }) {
   const { preferences, t, update } = usePreferences();
-  const [version, setVersion] = useState("");
   const { stage, error, check } = updates;
+  const supported = useUpdatesSupported();
 
-  useEffect(() => {
-    getVersion().then(setVersion);
-  }, []);
+  if (!supported) return null;
 
   return (
     <section>
@@ -25,10 +21,10 @@ export function UpdateSettings({ updates }: { updates: ReturnType<typeof useUpda
       />
       <div className="setting-row">
         <div>
-          <div className="setting-label">{t("updates.version", { version })}</div>
+          <div className="setting-label">{t("updates.checkLabel")}</div>
           <div className="setting-hint">
             {error && <ErrorText error={error} />}
-            {!error && stage === "current" && t("updates.current")}
+            {!error && (stage === "current" ? t("updates.current") : t("updates.checkHint"))}
           </div>
         </div>
         <button className="pill-button" onClick={check} disabled={stage === "checking" || stage === "installing"}>

@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Language, Translator } from "../i18n/messages";
+import type { AppError } from "./errors";
 
 export type ModuleId = "ports" | "system" | "clipboard" | "translate" | "utilities";
 export type LanguageChoice = "system" | Language;
@@ -18,7 +19,8 @@ export type PreferencesPatch = Partial<Omit<Preferences, "resolvedLanguage">>;
 
 interface PreferencesContextValue {
   preferences: Preferences;
-  update: (patch: PreferencesPatch) => Promise<void>;
+  update: (patch: PreferencesPatch) => void;
+  saveError: AppError | null;
   t: Translator;
 }
 

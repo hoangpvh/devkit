@@ -80,6 +80,11 @@ pub fn installed_temporarily() -> bool {
 }
 
 #[tauri::command]
+pub fn updates_supported(app: AppHandle) -> bool {
+    is_configured(&app)
+}
+
+#[tauri::command]
 pub fn updates_found(state: State<UpdatesState>) -> Option<AvailableUpdate> {
     state.found.lock().unwrap().as_ref().map(AvailableUpdate::from)
 }

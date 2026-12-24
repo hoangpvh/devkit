@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
-import type { AppError } from "./errors";
+import { useCallback, useEffect, useState } from "react";
+import { toAppError, type AppError } from "./errors";
 
 const VISIBLE_MS = 4000;
 
+/** Shows why an action failed for a few seconds. `attempt` reports the failure of any promise it is given. */
 export function useTransientError() {
   const [error, setError] = useState<AppError | null>(null);
 
@@ -12,5 +13,15 @@ export function useTransientError() {
     return () => window.clearTimeout(timer);
   }, [error]);
 
-  return [error, setError] as const;
+  const attempt = useCallback(async (action: Promise<unknown>) => {
+    try {
+      await action;
+      return true;
+    } catch (reason) {
+      setError(toAppError(reason));
+      return false;
+    }
+  }, []);
+
+  return { error, setError, attempt };
 }

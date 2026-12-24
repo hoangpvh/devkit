@@ -14,7 +14,7 @@ export function KeyboardLockOverlay() {
   const remaining = useSecondsUntil(status?.unlocksAtMs);
 
   useEffect(() => {
-    keylockStatus().then(setStatus);
+    void keylockStatus().then(setStatus);
   }, []);
   useTauriEvent<KeylockStatus>(KEYLOCK_CHANGED_EVENT, setStatus);
 
@@ -51,7 +51,7 @@ function HoldToUnlock() {
         frame.current = requestAnimationFrame(step);
       } else {
         frame.current = null;
-        unlockKeyboard();
+        void unlockKeyboard();
         setProgress(0);
       }
     };

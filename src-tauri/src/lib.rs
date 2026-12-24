@@ -1,3 +1,4 @@
+mod about;
 mod bubble;
 mod clock;
 mod error;
@@ -9,6 +10,7 @@ mod popover;
 mod preferences;
 mod shortcuts;
 mod tray;
+mod uninstall;
 mod updates;
 
 #[tauri::command]
@@ -38,7 +40,12 @@ pub fn run() {
             permissions::accessibility_status,
             permissions::accessibility_request,
             permissions::accessibility_open_settings,
+            about::about_has_project_pages,
+            about::about_open_page,
+            about::about_open_licenses,
+            uninstall::uninstall,
             updates::installed_temporarily,
+            updates::updates_supported,
             updates::updates_found,
             updates::updates_check,
             updates::updates_install,
@@ -94,9 +101,9 @@ pub fn run() {
         .on_window_event(popover::handle_window_event)
         .build(tauri::generate_context!())
         .expect("error while building DevKit")
-        .run(|app, event| {
-            if let tauri::RunEvent::Reopen { .. } = event {
-                popover::open(app);
-            }
+        .run(|app, event| match event {
+            tauri::RunEvent::Reopen { .. } => popover::open(app),
+            tauri::RunEvent::Exit => modules::speech::silence(app),
+            _ => {}
         });
 }

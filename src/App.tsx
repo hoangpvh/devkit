@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Settings2 } from "lucide-react";
+import { ErrorBanner } from "./components/ErrorText";
 import { usePreferences } from "./lib/preferences";
 import { modules } from "./modules/registry";
 import { Onboarding } from "./onboarding/Onboarding";
@@ -16,7 +17,7 @@ export default function App() {
 }
 
 function Toolkit() {
-  const { preferences, t } = usePreferences();
+  const { preferences, saveError, t } = usePreferences();
   const [lastModule, setLastModule] = useState(() => localStorage.getItem(LAST_MODULE_KEY));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const updates = useUpdates();
@@ -35,7 +36,7 @@ function Toolkit() {
 
   const onEscape = useEffectEvent(() => {
     if (inSettings && enabledModules.length > 0) setSettingsOpen(false);
-    else getCurrentWindow().hide();
+    else void getCurrentWindow().hide();
   });
 
   useEffect(() => {
@@ -77,6 +78,7 @@ function Toolkit() {
       </header>
 
       <UpdateNotice updates={updates} />
+      <ErrorBanner error={saveError} />
 
       <main className="content">
         {activeModule ? <activeModule.View key={activeModule.id} /> : <SettingsView updates={updates} />}

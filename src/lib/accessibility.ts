@@ -5,14 +5,19 @@ import { useWindowFocus } from "./useWindowFocus";
 
 const GRANTED_EVENT = "permissions://accessibility-granted";
 
-export const requestAccessibility = () => invoke<boolean>("accessibility_request");
-export const openAccessibilitySettings = () => invoke<void>("accessibility_open_settings");
+export function requestAccessibility() {
+  void invoke("accessibility_request");
+}
+
+export function openAccessibilitySettings() {
+  void invoke("accessibility_open_settings");
+}
 
 /** `null` until macOS has answered. */
 export function useAccessibilityGranted(): boolean | null {
   const [granted, setGranted] = useState<boolean | null>(null);
   const refresh = useCallback(() => {
-    invoke<boolean>("accessibility_status").then(setGranted);
+    void invoke<boolean>("accessibility_status").then(setGranted);
   }, []);
 
   useEffect(refresh, [refresh]);

@@ -30,11 +30,18 @@ const FRAMEWORK_RULES: [RegExp, string][] = [
   [/\bjava\b/, "Java"],
 ];
 
+const DATABASES = new Set(["PostgreSQL", "MySQL", "Redis", "MongoDB"]);
+
 const ALL_INTERFACES = new Set(["*", "0.0.0.0", "::"]);
 
 export function detectFramework(port: ListeningPort): string | null {
   const haystack = `${port.executable} ${port.command}`.toLowerCase();
   return FRAMEWORK_RULES.find(([pattern]) => pattern.test(haystack))?.[1] ?? null;
+}
+
+/** Databases don't speak HTTP, so a browser link to one only leads to an error page. */
+export function webUrl(port: ListeningPort): string | null {
+  return DATABASES.has(detectFramework(port) ?? "") ? null : `http://localhost:${port.port}`;
 }
 
 export function isExposedToNetwork(port: ListeningPort): boolean {

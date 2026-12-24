@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import { ErrorText } from "../components/ErrorText";
 import { useTranslator } from "../lib/preferences";
+import { ReleaseNotes } from "./ReleaseNotes";
 import type { useUpdates } from "./useUpdates";
 
 export function UpdateNotice({ updates }: { updates: ReturnType<typeof useUpdates> }) {
@@ -23,7 +24,7 @@ export function UpdateNotice({ updates }: { updates: ReturnType<typeof useUpdate
       {update.notes && (
         <details>
           <summary>{t("updates.notes")}</summary>
-          <pre>{update.notes}</pre>
+          <ReleaseNotes markdown={update.notes} />
         </details>
       )}
       {error && <ErrorText error={error} />}

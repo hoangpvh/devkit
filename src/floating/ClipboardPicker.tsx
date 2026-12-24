@@ -2,12 +2,15 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Pin, ShieldCheck, X } from "lucide-react";
 import { requestAccessibility, useAccessibilityGranted } from "../lib/accessibility";
+import { ErrorBanner } from "../components/ErrorText";
 import { timeAgo } from "../lib/format";
 import { useTranslator } from "../lib/preferences";
 import { useTauriEvent } from "../lib/useTauriEvent";
+import { useTransientError } from "../lib/useTransientError";
 import { ClearHistoryButton } from "../modules/clipboard/ClearHistoryButton";
 import {
   PICKER_SHOWN_EVENT,
+  clearClips,
   deleteClip,
   describeClip,
   imageSrc,
@@ -26,7 +29,9 @@ function firstLine(text: string): string {
 
 export function ClipboardPicker() {
   const t = useTranslator();
-  const { items, refresh } = useClipboardHistory();
+  const { items: loaded, saveError, refresh } = useClipboardHistory();
+  const items = loaded ?? [];
+  const { error, attempt } = useTransientError();
   const pasteAllowed = useAccessibilityGranted();
   const [query, setQuery] = useState("");
   const [highlighted, setHighlighted] = useState(0);
@@ -49,13 +54,13 @@ export function ClipboardPicker() {
   }, [selected]);
 
   function choose(item: ClipItem | undefined, plainText: boolean) {
-    if (item) pasteClip(item.id, plainText);
+    if (item) void attempt(pasteClip(item.id, plainText));
   }
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape") {
       event.preventDefault();
-      invoke("floating_dismiss", { label: "picker" });
+      void invoke("floating_dismiss", { label: "picker" });
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
       setHighlighted(Math.min(selected + 1, visible.length - 1));
@@ -85,7 +90,7 @@ export function ClipboardPicker() {
             setHighlighted(0);
           }}
         />
-        <ClearHistoryButton items={items} />
+        <ClearHistoryButton items={items} onClear={() => attempt(clearClips())} />
       </div>
 
       <ul className="picker-list" ref={listRef}>
@@ -108,23 +113,26 @@ export function ClipboardPicker() {
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 event.stopPropagation();
-                deleteClip(item.id);
+                void attempt(deleteClip(item.id));
               }}
             >
               <X size={13} />
             </button>
           </li>
         ))}
-        {visible.length === 0 && <li className="empty">{query ? t("clipboard.noMatch") : t("clipboard.empty")}</li>}
+        {loaded && visible.length === 0 && (
+          <li className="empty">{query.trim() ? t("clipboard.noMatch") : t("clipboard.empty")}</li>
+        )}
       </ul>
 
       {current && <PickerPreview item={current} />}
+      <ErrorBanner error={error ?? saveError} />
 
       <footer className="statusbar">
         {pasteAllowed === false ? (
           <>
             <span>{t("clipboard.copyOnly")}</span>
-            <button className="link-button" onClick={() => requestAccessibility()}>
+            <button className="link-button" onClick={requestAccessibility}>
               <ShieldCheck size={12} /> {t("clipboard.enablePaste")}
             </button>
           </>
@@ -144,7 +152,7 @@ function PickerPreview({ item }: { item: ClipItem }) {
   return (
     <div className="picker-preview">
       {item.image ? (
-        <img src={imageSrc(item.image)} alt="" />
+        <img src={imageSrc(item.image)} alt={describeClip(t, item)} />
       ) : (
         <pre>{item.text.length > PREVIEW_CHARS ? `${item.text.slice(0, PREVIEW_CHARS)}…` : item.text}</pre>
       )}

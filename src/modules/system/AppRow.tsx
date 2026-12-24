@@ -1,5 +1,6 @@
 import { StopProcessButton } from "../../components/StopProcessButton";
 import type { AppError } from "../../lib/errors";
+import { useTranslator } from "../../lib/preferences";
 import type { AppUsage } from "./api";
 import { formatMemory, formatPercent } from "./format";
 
@@ -10,6 +11,7 @@ interface AppRowProps {
 }
 
 export function AppRow({ app, onChanged, onError }: AppRowProps) {
+  const t = useTranslator();
   const processCount = app.pids.length;
 
   return (
@@ -19,7 +21,7 @@ export function AppRow({ app, onChanged, onError }: AppRowProps) {
         {processCount > 1 && <span className="tag">×{processCount}</span>}
       </div>
       <span className="app-value">{formatPercent(app.cpuPercent)}</span>
-      <span className="app-value">{formatMemory(app.memory)}</span>
+      <span className="app-value">{formatMemory(t, app.memory)}</span>
       <div className="port-actions">
         <StopProcessButton pids={app.pids} onChanged={onChanged} onError={onError} />
       </div>

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::AppResult;
-use crate::modules::{storage, system};
+use crate::modules::{awake, storage, system};
 use crate::{bubble, shortcuts, tray};
 
 const STORE_FILE: &str = "preferences.json";
@@ -182,6 +182,10 @@ pub fn preferences_update(
     };
     shortcuts::sync(&app);
     bubble::sync(&app);
+    system::refresh_tray(&app);
+    if !updated.is_enabled(ModuleId::Utilities) {
+        awake::stop(&app);
+    }
     tray::relabel(&app);
     let view = PreferencesView::from(updated);
     let _ = app.emit(CHANGED_EVENT, &view);
