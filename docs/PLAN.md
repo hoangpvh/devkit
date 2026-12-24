@@ -143,7 +143,7 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ S1. CSP chặt hoạt động trên bản đóng gói. *Bản thử: cả 5 cửa sổ không có vi phạm nào ngoài hai phép thử cố ý (script nội tuyến và gọi ra ngoài), cả hai đều bị chặn*
 - ✅ S2. Hardened runtime bật, mọi module vẫn chạy. *Bản thử: Ports, Hệ thống, Clipboard, Dịch, đọc to, giữ máy thức, mở cùng máy. Bản 1.0.0 tải từ trang công khai, có quyền Trợ năng: Hoàng xác nhận dịch chữ bôi đen, dán nhanh và khoá bàn phím chạy được*
 - ✅ S3. Không có chữ nào rời máy trước khi người dùng đồng ý. *Bản thử: backend trả lỗi `consentRequired`, sau khi đồng ý thì dịch được*
-- ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật. *Test Rust với clipboard riêng đã qua. Hoàng báo file vẫn dán được sau khi dịch, nhưng lịch sử của 1.0.0 không có lần copy nào từ Finder, nên còn mở: thử lại cùng lúc với bản cập nhật 1.0.1*
+- ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật. *Test Rust với clipboard riêng đã qua. Hoàng báo file vẫn dán được sau khi dịch, nhưng lịch sử của 1.0.0 không có lần copy nào từ Finder, nên còn mở: thử lại trên 1.0.1*
 - ✅ S5. Lịch sử clipboard: quyền file 0600, có giới hạn, xoá hết được, bỏ qua app được chọn. *Bản thử: file 0600, thư mục 0700, xoá hết thì ảnh cũng mất khỏi đĩa. Giới hạn và app bị bỏ qua: test Rust*
 - ✅ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app. *Bản thử: phím tắt được nhả ra, giữ máy thức dừng theo. Ghi clipboard và icon bôi đen: test Rust*
 
@@ -155,20 +155,20 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 
 **Phân phối**
 - ✅ D1. Đã chọn cách ký. *Tự ký, không notarize. README và trang tải về hướng dẫn cách mở lần đầu*
-- ✅ D2. Cập nhật từ bản N lên N+1 chạy được. *Bản thử 0.9.0 lên 0.9.1 bằng nút trong app, giữ nguyên cài đặt và phím tắt. Còn phải lặp lại với bản công khai, xem R3*
+- ✅ D2. Cập nhật từ bản N lên N+1 chạy được. *Bản thử 0.9.0 lên 0.9.1 bằng nút trong app, giữ nguyên cài đặt và phím tắt. Lặp lại với bản công khai: xem R3*
 - ✅ D3. Gói cập nhật bị sửa thì bị từ chối. *Sai một bit: từ chối. Gói cũ khai là bản mới: từ chối. Bản cũ hơn: không được mời cài*
 - ⬜ D4. Khoá ký cập nhật chính thức do Hoàng tạo và sao lưu. *Đã tạo ngày 24/12/2026. Còn chờ Hoàng xác nhận bản sao lưu ngoài máy*
 - ✅ D5. Giấy phép, tên sản phẩm đã chốt. *MIT, DevKit*
 
 **Phát hành**
 - ⬜ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit. *Bản 1.0.0 đăng ngày 24/12/2026: đúng mã băm, chữ ký hợp lệ, và đã đi hết đường macOS chặn rồi "Vẫn mở" trên máy của Hoàng. Máy đó từng có 0.1.0, nên còn mở: cài trên máy sạch*
-- ⬜ R2. Từng module đã thử trên bản tải về đó. *Nâng từ 0.1.0 giữ đủ 200 mục clipboard và ảnh, quyền Trợ năng vẫn bật. Hoàng xác nhận dịch, dán nhanh và khoá bàn phím. Còn mở: các mục trong danh sách thử tay bên dưới*
-- ⬜ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp. *Cần đăng 1.0.1*
+- ⬜ R2. Từng module đã thử trên bản tải về đó. *Nâng từ 0.1.0 giữ đủ 200 mục clipboard và ảnh, quyền Trợ năng vẫn bật. Hoàng xác nhận dịch, dán nhanh và khoá bàn phím. Còn mở: Ports, Hệ thống, giữ máy thức, và các mục trong danh sách thử tay bên dưới*
+- ✅ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp. *Ngày 24/12/2026, máy của Hoàng tự lên từ 1.0.0 tới 1.0.1 bằng nút trong app. App sau đó giống hệt gói công khai, cài đặt và 200 mục clipboard giữ nguyên. Hoàng xác nhận quyền Trợ năng còn nguyên*
 
 ### Còn phải thử tay
 
 1. Dịch trong app không cho đọc chữ bôi đen, khi clipboard đang chứa một file vừa copy từ Finder. File phải dán lại được.
 2. Bật "Mở cùng macOS", đăng xuất rồi đăng nhập lại. Bản thử đã xác nhận mục này được ghi và được gỡ đúng.
-3. Cập nhật từ 1.0.0 lên bản kế tiếp và kiểm tra quyền Trợ năng còn nguyên.
+3. Mở Ports, Hệ thống và bật giữ máy thức trên bản tải về. Bản thử đã qua cả ba.
 4. Mở "Giấy phép mã nguồn mở" trong Cài đặt.
 5. Cài trên một máy hoặc tài khoản macOS chưa từng có DevKit.
