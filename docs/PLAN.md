@@ -162,11 +162,10 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 
 **Phát hành**
 - ⬜ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit. *Bản 1.0.0 đăng ngày 24/12/2026: đúng mã băm, chữ ký hợp lệ, và đã đi hết đường macOS chặn rồi "Vẫn mở" trên máy của Hoàng. Máy đó từng có 0.1.0, nên còn mở: cài trên máy sạch*
-- ⬜ R2. Từng module đã thử trên bản tải về đó. *Nâng từ 0.1.0 giữ đủ 200 mục clipboard và ảnh, quyền Trợ năng vẫn bật. Hoàng xác nhận Ports, Hệ thống, dịch, dán nhanh, khoá bàn phím và trang giấy phép. Còn mở: giữ máy thức. Hoàng báo chạy, nhưng nhật ký của macOS không có lần giữ máy thức nào từ bản tải về. Bản thử đã qua*
+- ✅ R2. Từng module đã thử trên bản tải về đó. *Nâng từ 0.1.0 giữ đủ 200 mục clipboard và ảnh, quyền Trợ năng vẫn bật. Hoàng xác nhận Ports, Hệ thống, dịch, dán nhanh, khoá bàn phím và trang giấy phép. Giữ máy thức: nhật ký macOS ghi lúc bật và lúc tắt*
 - ✅ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp. *Ngày 24/12/2026, máy của Hoàng tự lên từ 1.0.0 tới 1.0.1 bằng nút trong app. App sau đó giống hệt gói công khai, cài đặt và 200 mục clipboard giữ nguyên. Hoàng xác nhận quyền Trợ năng còn nguyên*
 
 ### Còn phải thử tay
 
-1. Bật giữ máy thức trên bản tải về. `pmset -g log | grep caffeinate` phải có một dòng "Created" vào lúc đó.
-2. Bật "Mở cùng macOS", đăng xuất rồi đăng nhập lại. Bản thử đã xác nhận mục này được ghi và được gỡ đúng.
-3. Cài trên một máy hoặc tài khoản macOS chưa từng có DevKit.
+1. Bật "Mở cùng macOS", đăng xuất rồi đăng nhập lại. Bản thử đã xác nhận mục này được ghi và được gỡ đúng.
+2. Cài trên một máy hoặc tài khoản macOS chưa từng có DevKit.
