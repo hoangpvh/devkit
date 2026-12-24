@@ -24,7 +24,7 @@ unsafe extern "C" {
     fn CFRelease(object: *const c_void);
 }
 
-pub fn paste_into_frontmost_app_soon() {
+pub fn paste_into_previous_app() {
     thread::spawn(|| {
         thread::sleep(REFOCUS_DELAY);
         send_command_key(V_KEY_CODE);

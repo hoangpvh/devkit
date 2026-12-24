@@ -1,12 +1,15 @@
 use objc2_app_kit::{NSApplicationActivationPolicy, NSRunningApplication, NSWorkspace};
-use serde::{Deserialize, Serialize};
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(rename_all = "camelCase")]
-pub struct AppInfo {
-    pub name: String,
-    pub bundle_id: String,
-}
+use crate::platform::AppInfo;
+
+pub const PASSWORD_MANAGERS: [(&str, &str); 6] = [
+    ("1Password", "com.1password.1password"),
+    ("Bitwarden", "com.bitwarden.desktop"),
+    ("KeePassXC", "org.keepassxc.keepassxc"),
+    ("Keychain Access", "com.apple.keychainaccess"),
+    ("Passwords", "com.apple.Passwords"),
+    ("Proton Pass", "me.proton.pass.electron"),
+];
 
 fn describe(app: &NSRunningApplication) -> Option<AppInfo> {
     let bundle_id = app.bundleIdentifier()?.to_string();

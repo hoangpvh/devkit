@@ -1,6 +1,4 @@
 use std::collections::HashMap;
-use std::ffi::CString;
-use std::path::{Component, Path};
 use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -11,14 +9,13 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::modules::storage;
+use crate::platform::system::{app_name, counts_as_network, memory_pressure, system_drive};
 use crate::preferences::{self, ModuleId};
 use crate::tray::{self, TitleSlot};
 
 const SETTINGS_FILE: &str = "system-settings.json";
 const TRAY_REFRESH_INTERVAL: Duration = Duration::from_secs(2);
 const MIN_SAMPLE_GAP: Duration = Duration::from_millis(900);
-const PHYSICAL_INTERFACE_PREFIX: &str = "en";
-const ROOT_MOUNT: &str = "/";
 
 #[derive(Serialize, Deserialize, Clone, Copy, Default)]
 #[serde(default, rename_all = "camelCase")]
@@ -115,16 +112,17 @@ impl Sampler {
         let (received, transmitted) = self
             .networks
             .iter()
-            .filter(|(name, _)| name.to_string_lossy().starts_with(PHYSICAL_INTERFACE_PREFIX))
+            .filter(|(name, _)| counts_as_network(&name.to_string_lossy()))
             .fold((0, 0), |(down, up), (_, data)| (down + data.received(), up + data.transmitted()));
         let per_second = |bytes: u64| match elapsed {
             Some(elapsed) if !elapsed.is_zero() => (bytes as f64 / elapsed.as_secs_f64()) as u64,
             _ => 0,
         };
+        let system_drive = system_drive();
         let (disk_total, disk_available) = self
             .disks
             .iter()
-            .find(|disk| disk.mount_point() == Path::new(ROOT_MOUNT))
+            .find(|disk| disk.mount_point() == system_drive)
             .map_or((0, 0), |disk| (disk.total_space(), disk.available_space()));
 
         let metrics = Metrics {
@@ -152,8 +150,7 @@ impl Sampler {
         );
         let processes = self.system.processes().values().map(|process| ProcessSample {
             pid: process.pid().as_u32(),
-            name: process.name().to_string_lossy().into_owned(),
-            exe: process.exe().map(Path::to_path_buf),
+            app: app_name(process.exe(), &process.name().to_string_lossy()),
             cpu_percent: process.cpu_usage(),
             memory: process.memory(),
         });
@@ -163,8 +160,7 @@ impl Sampler {
 
 struct ProcessSample {
     pid: u32,
-    name: String,
-    exe: Option<std::path::PathBuf>,
+    app: String,
     cpu_percent: f32,
     memory: u64,
 }
@@ -172,9 +168,8 @@ struct ProcessSample {
 fn group_by_app(processes: impl Iterator<Item = ProcessSample>) -> Vec<AppUsage> {
     let mut groups: HashMap<String, AppUsage> = HashMap::new();
     for process in processes {
-        let name = process.exe.as_deref().and_then(outermost_app_name).unwrap_or(process.name);
-        let group = groups.entry(name.clone()).or_insert_with(|| AppUsage {
-            name,
+        let group = groups.entry(process.app.clone()).or_insert_with(|| AppUsage {
+            name: process.app,
             pids: Vec::new(),
             cpu_percent: 0.0,
             memory: 0,
@@ -189,26 +184,6 @@ fn group_by_app(processes: impl Iterator<Item = ProcessSample>) -> Vec<AppUsage>
     }
     apps.sort_by(|a, b| b.cpu_percent.total_cmp(&a.cpu_percent));
     apps
-}
-
-fn outermost_app_name(exe: &Path) -> Option<String> {
-    exe.components().find_map(|component| match component {
-        Component::Normal(part) => part.to_str()?.strip_suffix(".app").map(str::to_owned),
-        _ => None,
-    })
-}
-
-fn memory_pressure() -> MemoryPressure {
-    let name = CString::new("kern.memorystatus_vm_pressure_level").unwrap();
-    let mut level: libc::c_int = 0;
-    let mut size = size_of::<libc::c_int>();
-    let status =
-        unsafe { libc::sysctlbyname(name.as_ptr(), (&raw mut level).cast(), &mut size, std::ptr::null_mut(), 0) };
-    match (status, level) {
-        (0, 4) => MemoryPressure::Critical,
-        (0, 2) => MemoryPressure::Warning,
-        _ => MemoryPressure::Normal,
-    }
 }
 
 fn percent(part: u64, whole: u64) -> f64 {
@@ -302,8 +277,8 @@ pub fn system_set_tray_metrics(app: AppHandle, state: State<SystemState>, metric
 mod tests {
     use super::*;
 
-    fn sample(pid: u32, name: &str, exe: Option<&str>, cpu: f32, memory: u64) -> ProcessSample {
-        ProcessSample { pid, name: name.into(), exe: exe.map(Into::into), cpu_percent: cpu, memory }
+    fn sample(pid: u32, app: &str, cpu_percent: f32, memory: u64) -> ProcessSample {
+        ProcessSample { pid, app: app.into(), cpu_percent, memory }
     }
 
     #[test]
@@ -315,19 +290,13 @@ mod tests {
     }
 
     #[test]
-    fn helpers_are_grouped_under_their_outermost_app() {
+    fn processes_of_one_app_are_added_up_and_the_busiest_app_comes_first() {
         let apps = group_by_app(
             [
-                sample(10, "Google Chrome", Some("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"), 5.0, 100),
-                sample(
-                    11,
-                    "Google Chrome Helper (Renderer)",
-                    Some("/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)"),
-                    20.0,
-                    300,
-                ),
-                sample(20, "node", Some("/opt/homebrew/bin/node"), 40.0, 50),
-                sample(30, "launchd", None, 0.1, 10),
+                sample(11, "Google Chrome", 20.0, 300),
+                sample(10, "Google Chrome", 5.0, 100),
+                sample(20, "node", 40.0, 50),
+                sample(30, "launchd", 0.1, 10),
             ]
             .into_iter(),
         );

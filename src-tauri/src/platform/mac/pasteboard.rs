@@ -6,6 +6,8 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSString};
 
+use crate::platform::Content;
+
 // Password managers mark secrets with these types (nspasteboard.org convention);
 // anything carrying them must never be read into history.
 const PRIVATE_TYPES: &[&str] = &[
@@ -16,12 +18,6 @@ const PRIVATE_TYPES: &[&str] = &[
 ];
 const MAX_FORMATTING_BYTES: usize = 300_000;
 const MAX_SOURCE_IMAGE_BYTES: usize = 200_000_000;
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Content {
-    Text { plain: String, rtf: Option<String>, html: Option<String> },
-    Image { png: Vec<u8>, width: u32, height: u32 },
-}
 
 /// Every representation of every copied item, so files, secrets and app-specific data survive a round trip.
 pub struct Snapshot(Vec<Vec<(String, Vec<u8>)>>);

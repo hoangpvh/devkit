@@ -9,12 +9,13 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use super::apps::{self, AppInfo};
-use super::pasteboard::{self, Content};
-use super::{paste, storage};
+use super::storage;
 use crate::clock::now_ms;
 use crate::error::{AppResult, ErrorCode};
-use crate::{floating, permissions, preferences};
+use crate::platform::apps::{self, PASSWORD_MANAGERS};
+use crate::platform::permissions::accessibility_granted;
+use crate::platform::{AppInfo, Content, focus, keys, pasteboard};
+use crate::{floating, preferences};
 
 const STORE_FILE: &str = "clipboard.json";
 const SETTINGS_FILE: &str = "clipboard-settings.json";
@@ -27,14 +28,6 @@ const MAX_ITEM_CHARS: usize = 50_000;
 const MAX_PREVIEW_CHARS: usize = 3_000;
 const MAX_IMAGE_BYTES: usize = 20_000_000;
 const MAX_TOTAL_IMAGE_BYTES: u64 = 300_000_000;
-const PASSWORD_MANAGERS: [(&str, &str); 6] = [
-    ("1Password", "com.1password.1password"),
-    ("Bitwarden", "com.bitwarden.desktop"),
-    ("KeePassXC", "org.keepassxc.keepassxc"),
-    ("Keychain Access", "com.apple.keychainaccess"),
-    ("Passwords", "com.apple.Passwords"),
-    ("Proton Pass", "me.proton.pass.electron"),
-];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -370,10 +363,10 @@ pub fn clipboard_paste(
             let _ = window.hide();
         }
     }
-    floating::hand_focus_back(&app);
-    let pasted = permissions::accessibility_granted();
+    focus::hand_back(&app);
+    let pasted = accessibility_granted();
     if pasted {
-        paste::paste_into_frontmost_app_soon();
+        keys::paste_into_previous_app();
     }
     Ok(PasteOutcome { pasted })
 }
@@ -535,8 +528,9 @@ mod tests {
     #[test]
     fn ignores_password_managers_even_right_after_switching_away() {
         let settings = ClipboardSettings::default();
-        let vault = AppInfo { name: "Bitwarden".into(), bundle_id: "com.bitwarden.desktop".into() };
-        let editor = AppInfo { name: "TextEdit".into(), bundle_id: "com.apple.TextEdit".into() };
+        let (name, bundle_id) = PASSWORD_MANAGERS[0];
+        let vault = AppInfo { name: name.into(), bundle_id: bundle_id.into() };
+        let editor = AppInfo { name: "Editor".into(), bundle_id: "com.example.editor".into() };
 
         assert!(settings.ignores_any([Some(&vault), Some(&vault)]));
         assert!(settings.ignores_any([Some(&editor), Some(&vault)]));

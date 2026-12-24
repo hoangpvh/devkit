@@ -4,13 +4,12 @@ mod clock;
 mod error;
 mod floating;
 mod modules;
-mod panel;
 mod permissions;
+mod platform;
 mod popover;
 mod preferences;
 mod shortcuts;
 mod tray;
-mod uninstall;
 mod updates;
 
 #[tauri::command]
@@ -19,7 +18,7 @@ fn quit_app(app: tauri::AppHandle) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    platform::configure(tauri::Builder::default())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_opener::init())
@@ -43,7 +42,7 @@ pub fn run() {
             about::about_has_project_pages,
             about::about_open_page,
             about::about_open_licenses,
-            uninstall::uninstall,
+            updates::uninstall,
             updates::installed_temporarily,
             updates::updates_supported,
             updates::updates_found,
@@ -82,11 +81,10 @@ pub fn run() {
             modules::translate::translate_set_email,
         ])
         .setup(|app| {
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+            platform::prepare(app);
             let app = app.handle();
             preferences::start(app);
             tray::create(app)?;
-            panel::convert_windows(app);
             modules::clipboard::start(app);
             modules::system::start(app);
             shortcuts::start(app);
@@ -102,6 +100,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building DevKit")
         .run(|app, event| match event {
+            #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => popover::open(app),
             tauri::RunEvent::Exit => modules::speech::silence(app),
             _ => {}

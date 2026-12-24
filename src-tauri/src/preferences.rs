@@ -1,12 +1,12 @@
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
-use objc2_foundation::NSLocale;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::AppResult;
 use crate::modules::{awake, storage, system};
+use crate::platform::locale::preferred_languages;
 use crate::{bubble, shortcuts, tray};
 
 const STORE_FILE: &str = "preferences.json";
@@ -90,8 +90,7 @@ impl Preferences {
     }
 
     pub fn language(&self) -> Language {
-        let system: Vec<String> = NSLocale::preferredLanguages().iter().map(|tag| tag.to_string()).collect();
-        self.language.resolve(&system)
+        self.language.resolve(&preferred_languages())
     }
 
     fn apply(&mut self, patch: PreferencesPatch) {

@@ -12,6 +12,12 @@ const SHELL: &str = "/bin/sh";
 const DELETE_AFTER_EXIT: &str =
     r#"while /bin/kill -0 "$0" 2>/dev/null; do /bin/sleep 0.2; done; /bin/sleep 1; /bin/rm -rf -- "$@""#;
 
+/// macOS runs apps opened straight from a disk image or the Downloads folder from a read-only copy.
+pub fn runs_from_temporary_location(executable: &Path) -> bool {
+    let path = executable.to_string_lossy();
+    path.starts_with("/Volumes/") || path.contains("/AppTranslocation/")
+}
+
 fn enclosing_bundle(executable: &Path) -> Option<&Path> {
     executable.ancestors().find(|path| path.extension().is_some_and(|extension| extension == "app"))
 }
@@ -53,7 +59,6 @@ fn delete_after_exit(locations: &[PathBuf]) -> std::io::Result<()> {
         .map(drop)
 }
 
-#[tauri::command]
 pub fn uninstall(app: AppHandle) -> AppResult<()> {
     let failed = |detail: String| AppError::with_detail(ErrorCode::UninstallFailed, detail);
     let executable = std::env::current_exe().map_err(|error| failed(error.to_string()))?;
@@ -74,6 +79,17 @@ pub fn uninstall(app: AppHandle) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recognises_copies_that_cannot_be_updated() {
+        for path in [
+            "/Volumes/DevKit/DevKit.app/Contents/MacOS/devkit",
+            "/private/var/folders/x/T/AppTranslocation/ABC/d/DevKit.app/Contents/MacOS/devkit",
+        ] {
+            assert!(runs_from_temporary_location(Path::new(path)), "{path}");
+        }
+        assert!(!runs_from_temporary_location(Path::new("/Applications/DevKit.app/Contents/MacOS/devkit")));
+    }
 
     #[test]
     fn finds_the_app_around_the_executable() {

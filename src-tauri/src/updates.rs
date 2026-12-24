@@ -1,4 +1,3 @@
-use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -7,6 +6,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::platform::install;
 use crate::preferences;
 
 const AVAILABLE_EVENT: &str = "updates://available";
@@ -68,15 +68,14 @@ async fn find_update(app: &AppHandle) -> AppResult<Option<AvailableUpdate>> {
     Ok(summary)
 }
 
-/// macOS runs apps opened straight from a disk image or the Downloads folder from a read-only copy.
-fn runs_from_temporary_location(executable: &Path) -> bool {
-    let path = executable.to_string_lossy();
-    path.starts_with("/Volumes/") || path.contains("/AppTranslocation/")
+#[tauri::command]
+pub fn installed_temporarily() -> bool {
+    std::env::current_exe().is_ok_and(|executable| install::runs_from_temporary_location(&executable))
 }
 
 #[tauri::command]
-pub fn installed_temporarily() -> bool {
-    std::env::current_exe().is_ok_and(|executable| runs_from_temporary_location(&executable))
+pub fn uninstall(app: AppHandle) -> AppResult<()> {
+    install::uninstall(app)
 }
 
 #[tauri::command]
@@ -117,20 +116,4 @@ pub async fn updates_install(app: AppHandle) -> AppResult<()> {
         .await
         .map_err(|error| AppError::with_detail(ErrorCode::UpdateInstallFailed, error))?;
     app.restart()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn recognises_copies_that_cannot_be_updated() {
-        for path in [
-            "/Volumes/DevKit/DevKit.app/Contents/MacOS/devkit",
-            "/private/var/folders/x/T/AppTranslocation/ABC/d/DevKit.app/Contents/MacOS/devkit",
-        ] {
-            assert!(runs_from_temporary_location(Path::new(path)), "{path}");
-        }
-        assert!(!runs_from_temporary_location(Path::new("/Applications/DevKit.app/Contents/MacOS/devkit")));
-    }
 }

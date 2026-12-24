@@ -4,9 +4,11 @@ use objc2_app_kit::{
     NSApplication, NSEvent, NSPanel, NSScreen, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow, Window};
+use tauri_plugin_positioner::{Position, WindowExt};
 
 use crate::bubble::BUBBLE_WINDOW;
+use crate::platform::{Anchor, Point, Size};
 
 define_class!(
     #[unsafe(super(NSPanel, NSWindow))]
@@ -51,7 +53,7 @@ define_class!(
 // desktop Space. Tauri has no panel windows, so each window's class is swapped
 // for an NSPanel subclass, which is safe because NSPanel adds no instance
 // storage over NSWindow.
-pub fn convert_windows(app: &AppHandle) {
+pub fn convert_all(app: &AppHandle) {
     if NSPanel::class().instance_size() != NSWindow::class().instance_size() {
         return;
     }
@@ -79,27 +81,19 @@ fn convert(window: &WebviewWindow, class: &AnyClass) {
 
 const SCREEN_MARGIN: f64 = 8.0;
 
-#[derive(Clone, Copy)]
-pub enum Anchor {
-    Mouse,
-    FromTopLeft(NSPoint),
-}
-
-impl Anchor {
-    fn resolve(self, main_thread: MainThreadMarker) -> NSPoint {
-        match self {
-            Self::Mouse => NSEvent::mouseLocation(),
-            Self::FromTopLeft(point) => {
-                let primary_height =
-                    NSScreen::screens(main_thread).firstObject().map_or(0.0, |screen| screen.frame().size.height);
-                flip_vertically(point, primary_height)
-            }
+fn resolve(anchor: Anchor, main_thread: MainThreadMarker) -> NSPoint {
+    match anchor {
+        Anchor::Mouse => NSEvent::mouseLocation(),
+        Anchor::Text(point) => {
+            let primary_height =
+                NSScreen::screens(main_thread).firstObject().map_or(0.0, |screen| screen.frame().size.height);
+            flip_vertically(point, primary_height)
         }
     }
 }
 
-// Accessibility measures down from the top of the primary screen, AppKit up from its bottom.
-fn flip_vertically(point: NSPoint, primary_height: f64) -> NSPoint {
+// AppKit measures up from the bottom of the primary screen.
+fn flip_vertically(point: Point, primary_height: f64) -> NSPoint {
     NSPoint::new(point.x, primary_height - point.y)
 }
 
@@ -108,7 +102,27 @@ pub fn present(app: &AppHandle, window: &WebviewWindow) {
     let _ = window.show();
 }
 
-pub fn present_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: NSSize) {
+pub fn present_popover(app: &AppHandle, window: &WebviewWindow, tray_located: bool) {
+    let position = if tray_located { Position::TrayCenter } else { Position::TopRight };
+    let _ = window.move_window(position);
+    present(app, window);
+}
+
+/// Runs `hide` if the window that lost focus has really been left.
+pub fn after_leaving(_window: &Window, hide: impl FnOnce() + Send + 'static) {
+    hide();
+}
+
+/// The bubble's panel class already keeps it from taking focus.
+pub fn present_passively_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: Size) {
+    present_near(app, window, anchor, gap);
+}
+
+pub fn hide_passively(window: &WebviewWindow) {
+    let _ = window.hide();
+}
+
+pub fn present_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: Size) {
     let Ok(handle) = window.ns_window() else {
         return;
     };
@@ -120,7 +134,7 @@ pub fn present_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap
             return;
         };
         let ns_window = unsafe { &*(handle as *const NSWindow) };
-        let point = anchor.resolve(main_thread);
+        let point = resolve(anchor, main_thread);
         if let Some(area) = visible_area_containing(point, main_thread) {
             ns_window.setFrameOrigin(origin_near(point, ns_window.frame().size, area, gap));
         }
@@ -144,7 +158,7 @@ fn contains(rect: NSRect, point: NSPoint) -> bool {
 }
 
 // AppKit coordinates grow upwards, so "below the point" means a smaller y.
-fn origin_near(point: NSPoint, size: NSSize, area: NSRect, gap: NSSize) -> NSPoint {
+fn origin_near(point: NSPoint, size: NSSize, area: NSRect, gap: Size) -> NSPoint {
     let below = point.y - gap.height - size.height;
     let above = point.y + gap.height;
     let fits_below = below >= area.origin.y + SCREEN_MARGIN;
@@ -162,7 +176,7 @@ fn origin_near(point: NSPoint, size: NSSize, area: NSRect, gap: NSSize) -> NSPoi
     )
 }
 
-pub fn unhide_without_activation(app: &AppHandle) {
+fn unhide_without_activation(app: &AppHandle) {
     let unhide = || {
         if let Some(main_thread) = MainThreadMarker::new() {
             NSApplication::sharedApplication(main_thread).unhideWithoutActivation();
@@ -181,7 +195,7 @@ mod tests {
 
     const AREA: NSRect = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(1440.0, 870.0));
     const PANEL: NSSize = NSSize::new(420.0, 220.0);
-    const GAP: NSSize = NSSize::new(0.0, 12.0);
+    const GAP: Size = Size { width: 0.0, height: 12.0 };
 
     fn place(x: f64, y: f64) -> (f64, f64) {
         let origin = origin_near(NSPoint::new(x, y), PANEL, AREA, GAP);
@@ -207,7 +221,7 @@ mod tests {
 
     #[test]
     fn converts_accessibility_points_to_appkit() {
-        let flipped = flip_vertically(NSPoint::new(100.0, 30.0), 900.0);
+        let flipped = flip_vertically(Point { x: 100.0, y: 30.0 }, 900.0);
         assert_eq!((flipped.x, flipped.y), (100.0, 870.0));
     }
 
