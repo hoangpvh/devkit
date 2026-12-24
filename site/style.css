@@ -1,0 +1,310 @@
+:root {
+  --ink: #1d1a33;
+  --muted: #5d5878;
+  --paper: #e6e4f3;
+  --bar: rgba(255, 255, 255, 0.55);
+  --line: rgba(29, 26, 51, 0.14);
+  --accent: #4a3be0;
+  --key: #fff;
+  color-scheme: light dark;
+  font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #efedfb;
+    --muted: #a9a4c6;
+    --paper: #16142a;
+    --bar: rgba(255, 255, 255, 0.07);
+    --line: rgba(239, 237, 251, 0.16);
+    --accent: #a79dff;
+    --key: rgba(255, 255, 255, 0.1);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+a {
+  color: var(--accent);
+}
+
+.menubar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 20px;
+  background: var(--bar);
+  font-size: 14px;
+}
+
+.menubar nav {
+  display: flex;
+  gap: 20px;
+}
+
+.menubar a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.menubar a:hover {
+  text-decoration: underline;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.tray {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 26px;
+  margin-right: calc(max(0px, 50vw - 540px) + 208px);
+  border-radius: 6px;
+  background: var(--line);
+}
+
+main,
+footer {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 440px;
+  gap: 56px;
+  align-items: start;
+}
+
+.pitch {
+  padding-top: 88px;
+}
+
+h1 {
+  max-width: 12em;
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 750;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.pitch > p {
+  max-width: 34em;
+  margin-top: 22px;
+  text-wrap: pretty;
+  color: var(--muted);
+}
+
+.download {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  font-size: 15px;
+}
+
+.button {
+  padding: 13px 24px;
+  border-radius: 12px;
+  background: #4a3be0;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #3a2dc0;
+}
+
+.popover {
+  margin-top: 8px;
+}
+
+.popover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 60px rgba(20, 16, 60, 0.28);
+}
+
+.keys {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+kbd {
+  min-width: 24px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--key);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.modules {
+  margin-top: 96px;
+  border-top: 1px solid var(--line);
+}
+
+.modules article {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.modules h2 {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 12px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+.modules p {
+  max-width: 38em;
+  color: var(--muted);
+}
+
+.install {
+  margin-top: 88px;
+}
+
+.install h2 {
+  font-size: 30px;
+  letter-spacing: -0.02em;
+}
+
+.install ol {
+  max-width: 42em;
+  margin: 20px 0 24px;
+  padding-left: 1.3em;
+}
+
+.install li {
+  padding-left: 6px;
+}
+
+.install li + li {
+  margin-top: 12px;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin-top: 96px;
+  padding-top: 24px;
+  padding-bottom: 48px;
+  font-size: 15px;
+}
+
+.prose {
+  max-width: 760px;
+  padding-top: 56px;
+  padding-bottom: 80px;
+}
+
+.prose h1 {
+  max-width: none;
+  font-size: clamp(30px, 4.5vw, 42px);
+}
+
+.prose h2 {
+  margin-top: 48px;
+  font-size: 23px;
+}
+
+.prose p,
+.prose ul,
+.prose table {
+  margin-top: 16px;
+}
+
+.prose ul {
+  padding-left: 1.2em;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+}
+
+.prose th,
+.prose td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose code {
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.9em;
+}
+
+@media (max-width: 900px) {
+  .tray {
+    margin-right: 0;
+  }
+
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+
+  .pitch {
+    padding-top: 48px;
+  }
+
+  .popover {
+    max-width: 440px;
+  }
+
+  .modules {
+    margin-top: 64px;
+  }
+
+  .modules article {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

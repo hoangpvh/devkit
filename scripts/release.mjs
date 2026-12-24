@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
@@ -108,7 +108,7 @@ const assetName = productName.replaceAll(" ", "-");
 const archive = `${assetName}_${version}_aarch64.app.tar.gz`;
 cpSync(join(bundles, "macos", `${productName}.app.tar.gz`), join(output, archive));
 const image = join(bundles, "dmg", `${productName}_${version}_aarch64.dmg`);
-if (existsSync(image)) cpSync(image, join(output, `${assetName}_${version}_aarch64.dmg`));
+cpSync(image, join(output, `${assetName}.dmg`));
 
 const downloads = updater.endpoints[0].replace(/latest\/download\/latest\.json$/, `download/v${version}`);
 const address = downloads.endsWith("latest.json") ? downloads.replace(/\/latest\.json$/, "") : downloads;

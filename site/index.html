@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DevKit: a developer toolkit for the macOS menu bar</title>
+    <meta
+      name="description"
+      content="See what holds a port and stop it, search what you copied, translate selected text, and lock the keyboard to clean it. For Macs with Apple silicon."
+    />
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="menubar">
+      <nav aria-label="Page">
+        <a class="brand" href="./">DevKit</a>
+        <a href="#modules">Modules</a>
+        <a href="#install">Install</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+      <span class="tray" aria-hidden="true"><img src="icon.png" alt="" width="20" height="20" /></span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="pitch">
+          <h1>Port 3000 is already in use. Find out by what.</h1>
+          <p>
+            DevKit sits in the macOS menu bar with the small tools you keep reaching for while you code. Press
+            <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd></span> in any app to open it.
+          </p>
+          <p class="download">
+            <a class="button" href="https://github.com/hoangpvh/devkit/releases/latest/download/DevKit.dmg">Download for Mac</a>
+            <span>Free. Apple silicon, macOS 13 or later.</span>
+          </p>
+        </div>
+        <figure class="popover">
+          <picture>
+            <source srcset="ports-dark.png" media="(prefers-color-scheme: dark)" />
+            <img
+              src="ports.png"
+              width="440"
+              height="580"
+              alt="DevKit listing three ports in use, with the process, framework and project folder behind each one"
+            />
+          </picture>
+        </figure>
+      </section>
+
+      <section id="modules" class="modules">
+        <article>
+          <h2>Ports</h2>
+          <p>
+            Every listening port with its process, framework and project folder. Open it, copy the URL, or stop the
+            process: gently first, by force if you ask.
+          </p>
+        </article>
+        <article>
+          <h2>System</h2>
+          <p>
+            CPU, memory, disk and network. Helper processes are added up under the app they belong to, so you see one
+            browser and not thirty.
+          </p>
+        </article>
+        <article>
+          <h2>Clipboard <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>V</kbd></span></h2>
+          <p>
+            Your last 200 copies at the pointer, text and images. Type to filter, press a number to paste. Items that
+            password managers mark as secret are never saved.
+          </p>
+        </article>
+        <article>
+          <h2>Translate <span class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></span></h2>
+          <p>
+            Select text in any app and read it in Vietnamese or English on the spot. Uses the MyMemory service, and
+            sends nothing until you agree.
+          </p>
+        </article>
+        <article>
+          <h2>Utilities</h2>
+          <p>Lock the keyboard while you wipe it. Keep the Mac awake through a long build.</p>
+        </article>
+      </section>
+
+      <section id="install" class="install">
+        <h2>Install</h2>
+        <ol>
+          <li>Open the download and drag DevKit into Applications.</li>
+          <li>
+            Open DevKit. macOS says it could not verify the app, because DevKit is not registered with Apple’s paid
+            developer programme. Choose <strong>Done</strong>.
+          </li>
+          <li>
+            In System Settings → Privacy &amp; Security, scroll down and choose <strong>Open Anyway</strong>, then
+            confirm with your password. You do this once.
+          </li>
+          <li>DevKit opens in the menu bar and explains the one permission it can use.</li>
+        </ol>
+        <p>
+          Prefer to check first? <a href="https://github.com/hoangpvh/devkit">Read the source</a> and build it yourself.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <a href="privacy.html">What DevKit stores and sends</a>
+      <a href="https://github.com/hoangpvh/devkit/releases">All versions</a>
+      <a href="https://github.com/hoangpvh/devkit/issues">Report a problem</a>
+    </footer>
+  </body>
+</html>

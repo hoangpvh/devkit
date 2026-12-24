@@ -15,7 +15,8 @@
     "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
     "check": "pnpm --parallel --reporter=append-only \"/^check:/\"",
     "licenses": "node scripts/third-party-licenses.mjs",
-    "release": "node scripts/release.mjs"
+    "release": "node scripts/release.mjs",
+    "site": "node scripts/build-privacy-page.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -42,6 +43,7 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
+    "marked": "^18.4.4",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.77.0",
     "vite": "^8.0.16",
