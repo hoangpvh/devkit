@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DevKit: a developer toolkit for the macOS menu bar</title>
+    <title>DevKit: a developer toolkit for the Mac menu bar and Windows tray</title>
     <meta
       name="description"
-      content="See what holds a port and stop it, search what you copied, translate selected text, and lock the keyboard to clean it. For Macs with Apple silicon."
+      content="See what holds a port and stop it, search what you copied, translate selected text, and lock the keyboard to clean it. For macOS and Windows."
     />
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="style.css" />
@@ -27,12 +27,15 @@
         <div class="pitch">
           <h1>Port 3000 is already in use. Find out by what.</h1>
           <p>
-            DevKit sits in the macOS menu bar with the small tools you keep reaching for while you code. Press
-            <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd></span> in any app to open it.
+            DevKit sits in the menu bar of your Mac, or next to the clock in Windows, with the small tools you keep
+            reaching for while you code. Press
+            <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>Space</kbd></span> or
+            <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>D</kbd></span> in any app to open it.
           </p>
           <p class="download">
             <a class="button" href="https://github.com/hoangpvh/devkit/releases/latest/download/DevKit.dmg">Download for Mac</a>
-            <span>Free. Apple silicon, macOS 13 or later.</span>
+            <a class="button" href="https://github.com/hoangpvh/devkit/releases/latest/download/DevKit-Setup.exe">Download for Windows</a>
+            <span>Free. Apple silicon with macOS 13 or later, or 64-bit Windows 10 or 11.</span>
           </p>
         </div>
         <figure class="popover">
@@ -64,28 +67,32 @@
           </p>
         </article>
         <article>
-          <h2>Clipboard <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>V</kbd></span></h2>
+          <h2>Clipboard</h2>
           <p>
-            Your last 200 copies at the pointer, text and images. Type to filter, then press ⌘1 to ⌘9 to paste. Items that
-            password managers mark as secret are never saved.
+            Your last 200 copies at the pointer, text and images. Press
+            <span class="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>V</kbd></span> or
+            <span class="keys"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>V</kbd></span>, type to filter, and paste with a number
+            key. Items that password managers mark as secret are never saved.
           </p>
         </article>
         <article>
           <h2>Translate</h2>
           <p>
             Select text in any app, then click the icon beside it or tap Shift to read it in Vietnamese or English.
-            Where no icon appears, press <span class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></span>. Uses the
-            MyMemory service, and sends nothing until you agree.
+            Where no icon appears, press <span class="keys"><kbd>⌃</kbd><kbd>⌥</kbd><kbd>T</kbd></span> or
+            <span class="keys"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>T</kbd></span>. Uses the MyMemory service, and sends
+            nothing until you agree.
           </p>
         </article>
         <article>
           <h2>Utilities</h2>
-          <p>Lock the keyboard while you wipe it. Keep the Mac awake through a long build.</p>
+          <p>Lock the keyboard while you wipe it. Keep the computer awake through a long build.</p>
         </article>
       </section>
 
       <section id="install" class="install">
         <h2>Install</h2>
+        <h3>On a Mac</h3>
         <ol>
           <li>Open the download and drag DevKit into Applications.</li>
           <li>
@@ -97,6 +104,18 @@
             confirm with your password. You do this once.
           </li>
           <li>DevKit opens in the menu bar and explains the one permission it can use.</li>
+        </ol>
+        <h3>On Windows</h3>
+        <ol>
+          <li>Open the download. It installs for you only and needs no administrator rights.</li>
+          <li>
+            Windows says it protected your PC, because DevKit is not signed with a paid certificate. Choose
+            <strong>More info</strong>, then <strong>Run anyway</strong>.
+          </li>
+          <li>
+            DevKit opens next to the clock. If you can’t see its icon, click the <strong>^</strong> arrow and drag it onto
+            the taskbar.
+          </li>
         </ol>
         <p>To remove it, choose Uninstall DevKit in its Settings. That deletes everything it saved, too.</p>
         <p>

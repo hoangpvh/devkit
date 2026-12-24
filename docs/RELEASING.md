@@ -1,6 +1,8 @@
 # Releasing DevKit
 
-A release is a disk image for new users, a signed archive for the updater, and `latest.json`, which tells installed copies that a new version exists. `pnpm release` builds all three into `release/v<version>/`. It never uploads anything.
+A release is a disk image and a Windows installer for new users, a signed archive for the Mac updater, and `latest.json`, which tells installed copies that a new version exists. `pnpm release` puts them all into `release/v<version>/`. It never uploads anything.
+
+The Mac app is built on your Mac, because its signature lives there. The Windows installer is the one CI built, installed and used for the same commit. `pnpm release` downloads it and signs it for the updater, so the signing key never leaves your Mac.
 
 ## Once, before the first release
 
@@ -55,11 +57,15 @@ export APPLE_API_ISSUER="<issuer id>" APPLE_API_KEY="<key id>" APPLE_API_KEY_PAT
 
 Without them the script uses `DevKit Local` from the login keychain. Back that certificate up as well: a new certificate with the same name is still a different signature.
 
+### 4. Windows
+
+The Windows installer has no code signature. Windows shows "Windows protected your PC" until people choose More info → Run anyway. A certificate costs money every year. To add one, sign the installer in CI before it is uploaded as `windows-installer`.
+
 ## Every release
 
 1. Set the same version in `package.json` and `src-tauri/Cargo.toml`.
 2. In `CHANGELOG.md`, name the new section `<version> - <date>`. Users see this text in the update notice.
-3. Commit, then build:
+3. Commit and push, and wait until CI passes. Look at the `windows-pictures` it leaves behind. Then build:
 
    ```bash
    TAURI_SIGNING_PRIVATE_KEY=~/.tauri/devkit.key pnpm release
@@ -78,8 +84,8 @@ Without them the script uses `DevKit Local` from the login keychain. Back that c
    gh release create v<version> release/v<version>/* --title "DevKit <version>" --notes "$(jq -r .notes release/v<version>/latest.json)"
    ```
 
-6. Download the disk image from the public page with a browser, so that macOS marks it as downloaded. Install it on an account that never had DevKit, go through the first launch, and try every module.
-7. On a Mac with the previous version, choose Settings → Check now and install the update.
+6. Download the disk image and the Windows installer from the public page with a browser, so that the system marks them as downloaded. Install each on an account that never had DevKit, go through the first launch, and try every module.
+7. On a Mac and a Windows computer with the previous version, choose Settings → Check now and install the update.
 
 Only call a version released after steps 6 and 7.
 

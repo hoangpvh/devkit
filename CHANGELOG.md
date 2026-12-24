@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.1.0 - unreleased
+
+### Added
+
+- DevKit for Windows 10 and 11, with all five modules, updates and uninstall from Settings.
+
 ## 1.0.1 - 2026-12-24
 
 ### Fixed

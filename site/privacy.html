@@ -13,8 +13,8 @@
     <main class="prose">
 <h1>What DevKit stores and sends</h1>
 <p>DevKit has no account, no analytics and no crash reporting. It contacts two outside services, both described below.</p>
-<h2>Stored on your Mac</h2>
-<p>Everything is in <code>~/Library/Application Support/com.phamhoang.devkit</code>. DevKit makes these files readable only by your user account. It does not encrypt them, so turn on FileVault if someone else could get hold of your Mac.</p>
+<h2>Stored on your computer</h2>
+<p>Everything is in <code>~/Library/Application Support/com.phamhoang.devkit</code> on macOS and in <code>%APPDATA%\com.phamhoang.devkit</code> on Windows. Other user accounts cannot read these files. DevKit does not encrypt them, so turn on FileVault or BitLocker if someone else could get hold of your computer.</p>
 <table>
 <thead>
 <tr>
@@ -39,11 +39,15 @@
 <td></td>
 </tr>
 </tbody></table>
-<p>DevKit never saves items that password managers mark as secret or temporary. It also ignores copies made in 1Password, Bitwarden, KeePassXC, Keychain Access, Passwords and Proton Pass, and in any app you add. Turning the Clipboard module off stops the recording.</p>
+<p>DevKit never saves items that password managers mark as secret or temporary. It also ignores copies made in 1Password, Bitwarden, KeePassXC and Proton Pass, in Keychain Access and Passwords on macOS, in Dashlane and KeePass on Windows, and in any app you add. Turning the Clipboard module off stops the recording.</p>
 <p><strong>To delete it:</strong> Settings → Erase clipboard history removes every item, including pinned ones and images.</p>
 <h3>Removing everything</h3>
-<p>Settings → Uninstall DevKit moves the app to the Trash and deletes all of the above, its caches and its login item.</p>
-<p>If you already deleted the app, remove these yourself. Any of them may be missing:</p>
+<p>Settings → Uninstall DevKit removes the app, all of the above, its caches and its login item.</p>
+<p>On Windows you can also uninstall DevKit in Windows Settings → Apps. Tick &quot;Delete the application data&quot; there, or your clipboard history stays in these two folders:</p>
+<pre><code>%APPDATA%\com.phamhoang.devkit
+%LOCALAPPDATA%\com.phamhoang.devkit
+</code></pre>
+<p>On a Mac, if you already deleted the app, remove these yourself. Any of them may be missing:</p>
 <pre><code>~/Library/Application Support/com.phamhoang.devkit
 ~/Library/Caches/com.phamhoang.devkit
 ~/Library/HTTPStorages/com.phamhoang.devkit
@@ -62,11 +66,11 @@
 </ul>
 <p>MyMemory also sees your IP address, as any website does. It is run by Translated. <a href="https://mymemory.translated.net/terms-and-conditions">Its terms</a> say that it keeps submitted text long term and may share it with partners. <strong>Don&#39;t translate passwords, customer data or anything confidential.</strong></p>
 <p>You can withdraw your agreement in Settings, which stops all translation. DevKit cannot delete text that MyMemory already has.</p>
-<p>Reading text aloud uses the voices in macOS and sends nothing.</p>
+<p>Reading text aloud uses the voices on your computer and sends nothing.</p>
 <h2>Sent when checking for updates</h2>
-<p>Once a day DevKit downloads a small file with the latest version number from the site that hosts its downloads. The request contains nothing about you or your Mac beyond your IP address. You can turn this off in Settings. DevKit asks before it installs an update, and refuses any package that is not signed with its update key.</p>
+<p>Once a day DevKit downloads a small file with the latest version number from the site that hosts its downloads. The request contains nothing about you or your computer beyond your IP address. You can turn this off in Settings. DevKit asks before it installs an update, and refuses any package that is not signed with its update key.</p>
 <h2>Selected text and key presses</h2>
-<p>With the Accessibility permission and the translation icon turned on, DevKit watches for the mouse and key events that end a selection. When you select text, it reads that text to decide whether to show the icon, and keeps it in memory only while the icon is showing. It does not save it or send it unless you ask for a translation.</p>
+<p>With the translation icon turned on, and on macOS the Accessibility permission, DevKit watches for the mouse and key events that end a selection. When you select text, it reads that text to decide whether to show the icon, and keeps it in memory only while the icon is showing. It does not save it or send it unless you ask for a translation.</p>
 <p>Some apps don&#39;t let others read their selection. If you click the icon there, DevKit copies the selection, then puts back what was on your clipboard.</p>
 <p>DevKit does not record what you type. To stop watching for selections, turn off &quot;Icon next to selected text&quot; in Settings.</p>
 
