@@ -4,6 +4,8 @@ Cập nhật: 24/12/2026. Trạng thái từng mục nằm ở [phần 8](#8-che
 
 "Bản thử" ở phần 8 là app đóng gói thật với tên và mã định danh riêng (`DevKit Test`), ký ad-hoc, hardened runtime bật, chạy kịch bản tự động ngay trong cửa sổ của nó ngày 24/12/2026.
 
+**Quyết định của Hoàng, 24/12/2026:** tự ký và không notarize (phương án B ở phần 5), giấy phép MIT, giữ tên DevKit và mã `com.phamhoang.devkit`, kho công khai `hoangpvh/devkit`. Trang tải về nằm trên GitHub Pages, không đổi DNS.
+
 ## 1. Mục tiêu
 
 Một người lạ tải DevKit 1.0 về máy Mac, cài được, hiểu vì sao app xin quyền, dùng được mọi module và nhận được bản cập nhật tiếp theo. App có người bảo trì: mỗi bản phát hành có số phiên bản, changelog, test chạy tự động và cách báo lỗi.
@@ -152,11 +154,11 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ U4. CPU và bộ nhớ đã đo và ghi lại. *[PERFORMANCE.md](PERFORMANCE.md)*
 
 **Phân phối**
-- ⏸ D1. Chọn cách ký, và nếu chọn A thì bản tải về đã notarize
+- ✅ D1. Đã chọn cách ký. *Tự ký, không notarize. README và trang tải về hướng dẫn cách mở lần đầu*
 - ✅ D2. Cập nhật từ bản N lên N+1 chạy được. *Bản thử 0.9.0 lên 0.9.1 bằng nút trong app, giữ nguyên cài đặt và phím tắt. Còn phải lặp lại với bản công khai, xem R3*
 - ✅ D3. Gói cập nhật bị sửa thì bị từ chối. *Sai một bit: từ chối. Gói cũ khai là bản mới: từ chối. Bản cũ hơn: không được mời cài*
 - ⏸ D4. Khoá ký cập nhật chính thức do Hoàng tạo và sao lưu
-- ⏸ D5. Giấy phép, tên sản phẩm đã chốt
+- ✅ D5. Giấy phép, tên sản phẩm đã chốt. *MIT, DevKit*
 
 **Phát hành**
 - ⏸ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit

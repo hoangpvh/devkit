@@ -170,7 +170,7 @@
   "plugins": {
     "updater": {
       "pubkey": "",
-      "endpoints": [],
+      "endpoints": ["https://github.com/hoangpvh/devkit/releases/latest/download/latest.json"],
       "requireSignedVersion": true
     }
   }

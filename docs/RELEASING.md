@@ -19,21 +19,21 @@ Keep the key file and its password in your password manager, plus one more copy 
 Put the contents of `~/.tauri/devkit.key.pub` in `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`, and set the address:
 
 ```json
-"endpoints": ["https://github.com/<owner>/<repository>/releases/latest/download/latest.json"]
+"endpoints": ["https://github.com/hoangpvh/devkit/releases/latest/download/latest.json"]
 ```
 
 The release script stops if either is missing, because a copy released without them can never update itself.
 
 ### 2. The project addresses
 
-Settings → About links to the website, the privacy page and the issue tracker. Set both addresses in `src-tauri/Cargo.toml`, under `[package]`:
+Settings → About links to the website, the privacy page and the issue tracker. Both addresses are in `src-tauri/Cargo.toml`, under `[package]`:
 
 ```toml
-homepage = "https://<owner>.github.io/<repository>/"
-repository = "https://github.com/<owner>/<repository>"
+homepage = "https://hoangpvh.github.io/devkit/"
+repository = "https://github.com/hoangpvh/devkit"
 ```
 
-The links stay hidden while these are missing, and the release script refuses to build. Check that `site/index.html` uses the same repository address, and add the download link to both READMEs.
+If the repository moves, change them there and in `site/index.html`, both READMEs and the updater address in `src-tauri/tauri.conf.json`. Copies already installed keep asking the old address, so keep its redirect alive.
 
 ### 3. The app signature
 
@@ -80,6 +80,8 @@ Without them the script uses `DevKit Local` from the login keychain. Back that c
 7. On a Mac with the previous version, choose Settings → Check now and install the update.
 
 Only call a version released after steps 6 and 7.
+
+Publishing a release also puts `site/` on the [download page](https://hoangpvh.github.io/devkit/). To change the page between releases, push to `main` and run the **Download page** workflow by hand.
 
 ## If a release is bad
 
