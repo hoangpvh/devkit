@@ -122,18 +122,28 @@ Kho mã và bản tải đặt trên GitHub Releases. App đọc `latest.json` t
 
 Ký hiệu: ✅ đã kiểm chứng, ⬜ chưa, ⏸ chờ quyết định của Hoàng.
 
+Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và hoàn thiện 100%. Phần nào chưa xong thì đưa ra khỏi 1.0 và khỏi giao diện, không để lại cài đặt chết hay chữ giữ chỗ. Các mục Q bên dưới kiểm tra điều đó.
+
+**Hoàn thiện**
+- ✅ Q1. Không có phần dở trong giao diện. *Rà từng màn hình và từng cài đặt. Đường dẫn tới trang web chỉ hiện khi bản build có địa chỉ thật, và script phát hành từ chối build nếu thiếu*
+- ✅ Q2. Mỗi module có đủ trạng thái lần đầu, chưa có quyền, đang tải, trống và lỗi, ở hai thứ tiếng, nền sáng và tối. *Xem ảnh từng trạng thái, dựng bằng WebKit với dữ liệu mẫu, cùng test giao diện. Chưa chụp được cửa sổ của app đang chạy thật*
+- ✅ Q3. Mất mạng thì app nói rõ và phần còn lại vẫn chạy. *Bản thử bị chặn mạng: dịch báo lỗi sau nửa giây, giữ chữ đã gõ và có nút thử lại; kiểm tra bản mới báo lỗi; bốn module kia không lỗi*
+- ✅ Q4. Gỡ cài đặt sạch từ trong app. *Bản thử: app, mục mở cùng máy và 6 thư mục trong `~/Library` đều mất, tiến trình thoát*
+- ✅ Q5. Icon, cửa sổ, lời văn và trang tải về cùng một kiểu. *Đã xem ảnh và sửa. Hoàng chưa duyệt*
+- ⏸ Q6. README, ảnh và kho mã sẵn sàng cho nhà tuyển dụng. *Đã viết và xem lại trên máy. Còn thiếu giấy phép, địa chỉ kho và link tải*
+
 **Mã nguồn**
 - ✅ P1. Kho Git không chứa bí mật, dữ liệu cá nhân hay phần mềm của người khác. *Quét mọi commit tìm đường dẫn cá nhân, email, khoá; `installers/` bị loại*
-- ✅ P2. Lint, kiểm tra kiểu, test Rust và test giao diện đều qua bằng một lệnh. *`pnpm check`: 53 test Rust, 278 test giao diện*
+- ✅ P2. Lint, kiểm tra kiểu, test Rust và test giao diện đều qua bằng một lệnh. *`pnpm check`: 59 test Rust, 327 test giao diện*
 - ⏸ P3. CI chạy qua trên GitHub. *File đã có, chưa chạy vì chưa có kho*
 
 **An toàn và riêng tư**
 - ✅ S1. CSP chặt hoạt động trên bản đóng gói. *Bản thử: cả 5 cửa sổ không có vi phạm nào ngoài hai phép thử cố ý (script nội tuyến và gọi ra ngoài), cả hai đều bị chặn*
-- ⬜ S2. Hardened runtime bật, mọi module vẫn chạy. *Bản thử: Ports, Hệ thống, Clipboard, Dịch, giữ máy thức chạy được. Còn mở: các phần cần quyền Trợ năng, xem mục "Còn phải thử tay"*
+- ⬜ S2. Hardened runtime bật, mọi module vẫn chạy. *Bản thử: Ports, Hệ thống, Clipboard, Dịch, đọc to, giữ máy thức, mở cùng máy chạy được. Còn mở: các phần cần quyền Trợ năng, xem mục "Còn phải thử tay"*
 - ✅ S3. Không có chữ nào rời máy trước khi người dùng đồng ý. *Bản thử: backend trả lỗi `consentRequired`, sau khi đồng ý thì dịch được*
 - ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật. *Test Rust với clipboard riêng đã qua. Còn mở: thử với app thật*
 - ✅ S5. Lịch sử clipboard: quyền file 0600, có giới hạn, xoá hết được, bỏ qua app được chọn. *Bản thử: file 0600, thư mục 0700, xoá hết thì ảnh cũng mất khỏi đĩa. Giới hạn và app bị bỏ qua: test Rust*
-- ✅ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app. *Bản thử: phím tắt được nhả ra. Ghi clipboard và icon bôi đen: test Rust*
+- ✅ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app. *Bản thử: phím tắt được nhả ra, giữ máy thức dừng theo. Ghi clipboard và icon bôi đen: test Rust*
 
 **Trải nghiệm**
 - ✅ U1. Người mới hiểu DevKit ở đâu và vì sao cần quyền Trợ năng. *Ba bước hướng dẫn chạy đúng trên bản thử. Chưa có người lạ nào đọc thử*
@@ -161,5 +171,7 @@ Các phần này cần quyền Trợ năng hoặc chạm vào clipboard và bàn
 2. Dán từ bảng Clipboard thẳng vào app khác.
 3. Dịch trong app không cho đọc chữ bôi đen, khi clipboard đang chứa một file.
 4. Khoá bàn phím và mở khoá.
-5. Mở cùng máy, đăng xuất rồi đăng nhập lại.
+5. Bật "Mở cùng macOS", đăng xuất rồi đăng nhập lại. Bản thử đã xác nhận mục này được ghi và được gỡ đúng.
 6. Cập nhật một lần và kiểm tra quyền Trợ năng còn nguyên. Bản thử ký ad-hoc nên chưa trả lời được câu này.
+7. Nghe thử giọng đọc. Bản thử chỉ xác nhận đúng giọng được gọi, ở mức âm lượng 0.
+8. Mở "Giấy phép mã nguồn mở" trong Cài đặt.
