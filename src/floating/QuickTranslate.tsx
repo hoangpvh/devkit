@@ -1,15 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Check, Copy, ShieldCheck, X } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
+import { ErrorText } from "../components/ErrorText";
+import { PermissionPrompt } from "../components/PermissionPrompt";
+import { usePreferences } from "../lib/preferences";
 import { useTauriEvent } from "../lib/useTauriEvent";
 import { useTransientFlag } from "../lib/useTransientFlag";
-import { requestPastePermission } from "../modules/clipboard/api";
+import { useWindowFocus } from "../lib/useWindowFocus";
 import { TRANSLATE_PENDING_EVENT, takePendingTranslation } from "../modules/translate/api";
-import { LanguageSelect } from "../modules/translate/TranslateView";
+import { ConsentNotice } from "../modules/translate/ConsentNotice";
+import { sourceLanguage, translatedLanguage } from "../modules/translate/languages";
+import { LanguageSelect } from "../modules/translate/LanguageSelect";
 import { SpeakButton } from "../modules/translate/SpeakButton";
 import { stopSpeaking, useSpeech } from "../modules/translate/speech";
-import { sourceLanguage, translatedLanguage, useTranslation } from "../modules/translate/useTranslation";
+import { useTranslation } from "../modules/translate/useTranslation";
 
 const COPIED_MS = 1200;
 
@@ -19,94 +23,94 @@ function dismiss() {
 }
 
 export function QuickTranslate() {
+  const { preferences, t } = usePreferences();
+  const allowed = preferences.translationConsent;
   const [source, setSource] = useState("");
   const [needsPermission, setNeedsPermission] = useState(false);
-  const { target, setTarget, result, error, loading } = useTranslation(source, 0);
+  const { target, setTarget, result, error, loading, retry } = useTranslation(source, allowed, 0);
   const [copied, flashCopied] = useTransientFlag(COPIED_MS);
   const speech = useSpeech();
 
-  const loadPending = useCallback(async () => {
-    const pending = await takePendingTranslation();
-    if (!pending) return;
-    stopSpeaking();
-    setNeedsPermission(pending.needsPermission);
-    setSource(pending.text ?? "");
-  }, []);
-
-  useEffect(() => {
-    loadPending();
-  }, [loadPending]);
-  useTauriEvent(TRANSLATE_PENDING_EVENT, loadPending);
-
-  useEffect(() => {
-    const unlisten = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-      if (!focused) stopSpeaking();
+  const loadPending = useCallback(() => {
+    takePendingTranslation().then((pending) => {
+      if (!pending) return;
+      stopSpeaking();
+      setNeedsPermission(pending.needsPermission);
+      setSource(pending.text ?? "");
     });
-    return () => {
-      unlisten.then((dispose) => dispose());
-    };
   }, []);
 
-  const copyResult = useCallback(async () => {
+  useEffect(loadPending, [loadPending]);
+  useTauriEvent(TRANSLATE_PENDING_EVENT, loadPending);
+  useWindowFocus((focused) => {
+    if (!focused) stopSpeaking();
+  });
+
+  async function copyResult() {
     if (!result?.text) return;
     await navigator.clipboard.writeText(result.text);
     flashCopied();
-  }, [result, flashCopied]);
+  }
+
+  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      dismiss();
+    } else if (event.key === "c" && event.metaKey && !window.getSelection()?.toString()) {
+      event.preventDefault();
+      copyResult();
+    }
+  });
 
   useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        dismiss();
-      } else if (event.key === "c" && event.metaKey && !window.getSelection()?.toString()) {
-        event.preventDefault();
-        copyResult();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [copyResult]);
+    const listener = (event: KeyboardEvent) => onKeyDown(event);
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+
+  function renderBody() {
+    if (needsPermission && !source) return <PermissionPrompt />;
+    if (source && !allowed) return <ConsentNotice />;
+    const problem = error ?? speech.error;
+    return (
+      <div className={`quick-result ${loading ? "loading" : ""}`}>
+        {problem ? (
+          <ErrorText error={problem} onRetry={error ? retry : undefined} />
+        ) : (
+          result?.text || (
+            <span className="muted">{source ? t("translate.working") : t("translate.nothingSelected")}</span>
+          )
+        )}
+        {result?.truncated && <p className="muted">{t("translate.truncated")}</p>}
+      </div>
+    );
+  }
 
   return (
     <div className="shell quick-translate">
       <div className="drag-handle" data-tauri-drag-region />
       <header className="quick-header" data-tauri-drag-region>
         <LanguageSelect value={target} onChange={setTarget} />
-        <button className="icon-button" title="Copy bản dịch (⌘C)" onClick={copyResult} disabled={!result?.text}>
+        <button className="icon-button" title={t("translate.copy")} onClick={copyResult} disabled={!result?.text}>
           {copied ? <Check size={14} /> : <Copy size={14} />}
         </button>
-        <button className="icon-button" title="Đóng (Esc)" onClick={dismiss}>
+        <button className="icon-button" title={t("common.close")} onClick={dismiss}>
           <X size={15} />
         </button>
       </header>
 
-      {needsPermission && !source ? (
-        <div className="quick-permission">
-          <p>DevKit cần quyền Trợ năng để đọc chữ bạn đang bôi đen.</p>
-          <button className="primary-button small" onClick={() => requestPastePermission()}>
-            <ShieldCheck size={14} /> Cấp quyền
-          </button>
-        </div>
-      ) : (
-        <div className={`quick-result ${loading ? "loading" : ""}`}>
-          {error || speech.error ? (
-            <span className="error-text">{error ?? speech.error}</span>
-          ) : (
-            result?.text || <span className="muted">{source ? "Đang dịch…" : "Không thấy đoạn bôi đen"}</span>
-          )}
-        </div>
-      )}
+      {renderBody()}
 
-      {source && (
+      {source && allowed && (
         <footer className="quick-speak">
           <SpeakButton
-            label="Câu gốc"
+            label={t("translate.original")}
             speaking={speech.speakingKey === "source"}
             onClick={() => speech.toggle("source", source, sourceLanguage(source, result))}
           />
           {result?.text && (
             <SpeakButton
-              label="Bản dịch"
+              label={t("translate.translation")}
               speaking={speech.speakingKey === "result"}
               onClick={() => speech.toggle("result", result.text, translatedLanguage(target, result))}
             />

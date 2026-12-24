@@ -11,6 +11,7 @@ export function Segmented<T>({ options, value, onChange }: SegmentedProps<T>) {
         <button
           key={option.label}
           className={option.value === value ? "active" : ""}
+          aria-pressed={option.value === value}
           onClick={() => onChange(option.value)}
         >
           {option.label}

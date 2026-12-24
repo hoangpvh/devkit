@@ -7,7 +7,7 @@ use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Manager, State, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
-use crate::error::{AppError, AppResult, ErrorCode};
+use crate::error::{AppResult, ErrorCode};
 use crate::modules::storage;
 use crate::preferences::{self, ModuleId, Preferences};
 use crate::{floating, popover};
@@ -149,26 +149,24 @@ pub fn shortcuts_set(
 ) -> AppResult<Vec<Binding>> {
     let shortcut = parse(&accelerator).ok_or(ErrorCode::ShortcutInvalid)?;
     let previous = {
-        let bindings = state.bindings.lock().unwrap();
+        let mut bindings = state.bindings.lock().unwrap();
         let taken_by_other =
             bindings.iter().any(|(other, existing)| *other != action && parse(existing) == Some(shortcut));
         if taken_by_other {
             return Err(ErrorCode::ShortcutTaken.into());
         }
-        bindings.get(&action).cloned()
+        bindings.insert(action, accelerator)
     };
+    sync(&app);
 
-    let global = app.global_shortcut();
-    if let Some(old) = previous.as_deref().and_then(parse) {
-        let _ = global.unregister(old);
-    }
-    if let Err(error) = global.register(shortcut) {
-        if let Some(old) = previous.as_deref().and_then(parse) {
-            let _ = global.register(old);
+    let expected = action.is_available(&preferences::current(&app));
+    if expected && !app.global_shortcut().is_registered(shortcut) {
+        if let Some(previous) = previous {
+            state.bindings.lock().unwrap().insert(action, previous);
         }
-        return Err(AppError::with_detail(ErrorCode::ShortcutUnavailable, error));
+        sync(&app);
+        return Err(ErrorCode::ShortcutUnavailable.into());
     }
-    state.bindings.lock().unwrap().insert(action, accelerator);
     persist(&app, &state)?;
     Ok(describe(&app, &state))
 }
@@ -186,7 +184,7 @@ pub fn shortcuts_suspend(suspended: bool, app: AppHandle) {
     if suspended {
         let _ = app.global_shortcut().unregister_all();
     } else {
-        register_all(&app);
+        sync(&app);
     }
 }
 

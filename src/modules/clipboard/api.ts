@@ -1,4 +1,5 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import type { Translator } from "../../i18n/messages";
 
 export interface ClipImage {
   path: string;
@@ -30,6 +31,7 @@ export interface PasteOutcome {
 }
 
 export const CLIPBOARD_CHANGED_EVENT = "clipboard://changed";
+export const SAVE_FAILED_EVENT = "clipboard://save-failed";
 export const PICKER_SHOWN_EVENT = "picker://shown";
 
 export const clipboardHistory = () => invoke<ClipItem[]>("clipboard_history");
@@ -39,9 +41,7 @@ export const pasteClip = (id: number, plainText = false) =>
 export const togglePin = (id: number) => invoke<void>("clipboard_toggle_pin", { id });
 export const deleteClip = (id: number) => invoke<void>("clipboard_delete", { id });
 export const clearClips = () => invoke<void>("clipboard_clear");
-export const setRecording = (enabled: boolean) => invoke<void>("clipboard_set_recording", { enabled });
-export const canPaste = () => invoke<boolean>("clipboard_can_paste");
-export const requestPastePermission = () => invoke<boolean>("clipboard_request_paste_permission");
+export const eraseAllClips = () => invoke<void>("clipboard_erase_all");
 export const clipboardSettings = () => invoke<ClipboardSettings>("clipboard_settings");
 export const runningApps = () => invoke<AppInfo[]>("clipboard_running_apps");
 export const setAppIgnored = (app: AppInfo, ignored: boolean) =>
@@ -49,14 +49,16 @@ export const setAppIgnored = (app: AppInfo, ignored: boolean) =>
 
 export const imageSrc = (image: ClipImage) => convertFileSrc(image.path);
 
-export function describeClip(item: ClipItem): string {
-  return item.image ? `Ảnh ${item.image.width}×${item.image.height}` : item.text;
+const IMAGE_SEARCH_WORDS = "image ảnh";
+
+export function describeClip(t: Translator, item: ClipItem): string {
+  return item.image ? `${t("clipboard.image")} ${item.image.width}×${item.image.height}` : item.text;
 }
 
-export function matchesClip(item: ClipItem, query: string): boolean {
+export function matchesClip(t: Translator, item: ClipItem, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
-  const haystack = `${describeClip(item)} ${item.sourceApp ?? ""} ${item.image ? "ảnh image" : ""}`;
+  const haystack = `${describeClip(t, item)} ${item.sourceApp ?? ""} ${item.image ? IMAGE_SEARCH_WORDS : ""}`;
   return haystack.toLowerCase().includes(needle);
 }
 

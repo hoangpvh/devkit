@@ -1,4 +1,5 @@
 import { Square, Volume2 } from "lucide-react";
+import { useTranslator } from "../../lib/preferences";
 
 interface SpeakButtonProps {
   speaking: boolean;
@@ -7,10 +8,15 @@ interface SpeakButtonProps {
 }
 
 export function SpeakButton({ speaking, onClick, label }: SpeakButtonProps) {
+  const t = useTranslator();
   return (
-    <button className={`speak-button ${speaking ? "speaking" : ""}`} title={speaking ? "Dừng đọc" : `Đọc ${label.toLowerCase()}`} onClick={onClick}>
+    <button
+      className={`speak-button ${speaking ? "speaking" : ""}`}
+      title={speaking ? t("translate.stopListening") : t("translate.listen")}
+      onClick={onClick}
+    >
       {speaking ? <Square size={10} fill="currentColor" /> : <Volume2 size={13} />}
-      {speaking ? "Dừng" : label}
+      {speaking ? t("common.stop") : label}
     </button>
   );
 }

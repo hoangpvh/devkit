@@ -4,8 +4,8 @@ import { UtilitiesView } from "./UtilitiesView";
 
 export const utilitiesModule: DevModule = {
   id: "utilities",
-  name: "Tiện ích",
-  description: "Khoá bàn phím để lau máy, giữ máy không ngủ",
+  nameKey: "utilities.name",
+  descriptionKey: "utilities.description",
   icon: Wrench,
   View: UtilitiesView,
 };

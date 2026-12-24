@@ -1,3 +1,5 @@
+import type { Translator } from "../../i18n/messages";
+
 const UNITS = ["B", "KB", "MB", "GB", "TB"];
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
@@ -17,18 +19,12 @@ export const formatRate = (bytesPerSec: number) => `${formatBytes(bytesPerSec)}/
 
 export const formatPercent = (value: number) => `${Math.round(value)}%`;
 
-export function formatUptime(totalSeconds: number): string {
+export function formatUptime(t: Translator, totalSeconds: number): string {
   const totalMinutes = Math.floor(totalSeconds / 60);
   const days = Math.floor(totalMinutes / (MINUTES_PER_HOUR * HOURS_PER_DAY));
   const hours = Math.floor(totalMinutes / MINUTES_PER_HOUR) % HOURS_PER_DAY;
   const minutes = totalMinutes % MINUTES_PER_HOUR;
-  if (days > 0) return `${days} ngày ${hours} giờ`;
-  if (hours > 0) return `${hours} giờ ${minutes} phút`;
-  return `${minutes} phút`;
+  if (days > 0) return t("time.uptimeDays", { days, hours });
+  if (hours > 0) return t("time.uptimeHours", { hours, minutes });
+  return t("time.uptimeMinutes", { minutes });
 }
-
-export const PRESSURE_LABELS = {
-  normal: "Bình thường",
-  warning: "Cao",
-  critical: "Rất cao",
-} as const;

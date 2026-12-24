@@ -1,7 +1,13 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { ErrorText } from "../../components/ErrorText";
+import { toAppError, type AppError } from "../../lib/errors";
+import { useTranslator } from "../../lib/preferences";
+import { formatAccelerator, useShortcut } from "../../lib/shortcuts";
 import { saveEmail, savedEmail } from "./api";
 
 export function QuotaFooter({ onEmailChanged }: { onEmailChanged: () => void }) {
+  const t = useTranslator();
+  const shortcut = useShortcut("translateClipboard");
   const [email, setEmail] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
 
@@ -19,11 +25,11 @@ export function QuotaFooter({ onEmailChanged }: { onEmailChanged: () => void }) 
 
   return (
     <footer className="statusbar">
-      <span>Bôi đen chữ → bấm icon, hoặc ⌃⌥T</span>
+      <span>{t("translate.hint", { shortcut: shortcut ? formatAccelerator(shortcut.accelerator) : "" })}</span>
       <span>
-        {email ? "~50.000 ký tự/ngày" : "~5.000 ký tự/ngày"} ·{" "}
+        {email ? t("translate.quotaEmail") : t("translate.quotaFree")} ·{" "}
         <button className="link-button" title={email ?? undefined} onClick={() => setEditing(true)}>
-          {email ? "Đổi email" : "Thêm email"}
+          {email ? t("translate.changeEmail") : t("translate.addEmail")}
         </button>
       </span>
     </footer>
@@ -37,15 +43,16 @@ interface EmailFormProps {
 }
 
 function EmailForm({ email, onSaved, onCancel }: EmailFormProps) {
+  const t = useTranslator();
   const [draft, setDraft] = useState(email ?? "");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
       onSaved(await saveEmail(draft));
     } catch (reason) {
-      setError(String(reason));
+      setError(toAppError(reason));
     }
   }
 
@@ -66,20 +73,18 @@ function EmailForm({ email, onSaved, onCancel }: EmailFormProps) {
           autoCorrect="off"
           spellCheck={false}
           placeholder="email@example.com"
-          aria-label="Email gửi cho MyMemory"
+          aria-label={t("translate.emailLabel")}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
         <button type="submit" className="primary-button small">
-          Lưu
+          {t("common.save")}
         </button>
         <button type="button" className="link-button" onClick={onCancel}>
-          Huỷ
+          {t("common.cancel")}
         </button>
       </div>
-      <span className={error ? "error-text" : undefined}>
-        {error ?? "Email được gửi tới MyMemory mỗi lần dịch. Để trống để gỡ."}
-      </span>
+      {error ? <ErrorText error={error} /> : <span>{t("translate.emailHint")}</span>}
     </form>
   );
 }

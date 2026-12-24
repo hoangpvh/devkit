@@ -4,8 +4,8 @@ import { TranslateView } from "./TranslateView";
 
 export const translateModule: DevModule = {
   id: "translate",
-  name: "Dịch",
-  description: "Dịch nhanh Việt, Anh, Nhật, Hàn, Trung; ⌃⌥T dịch nội dung vừa copy",
+  nameKey: "translate.name",
+  descriptionKey: "translate.description",
   icon: Languages,
   View: TranslateView,
 };

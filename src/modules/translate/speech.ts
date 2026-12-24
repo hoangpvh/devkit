@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { toAppError, type AppError } from "../../lib/errors";
 import { useTauriEvent } from "../../lib/useTauriEvent";
 
 const FINISHED_EVENT = "speech://finished";
@@ -8,7 +9,7 @@ export const stopSpeaking = () => invoke<void>("speech_stop");
 
 export function useSpeech() {
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   useTauriEvent(FINISHED_EVENT, () => setSpeakingKey(null));
 
@@ -23,7 +24,7 @@ export function useSpeech() {
         setSpeakingKey(key);
         setError(null);
       } catch (reason) {
-        setError(String(reason));
+        setError(toAppError(reason));
       }
     },
     [speakingKey],

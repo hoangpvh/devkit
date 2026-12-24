@@ -1,24 +1,29 @@
 import { useEffect, useState } from "react";
 import { Coffee } from "lucide-react";
+import { ErrorText } from "../../components/ErrorText";
+import { Segmented } from "../../components/Segmented";
+import { toAppError, type AppError } from "../../lib/errors";
 import { countdown } from "../../lib/format";
+import { useTranslator } from "../../lib/preferences";
 import { useSecondsUntil } from "../../lib/useSecondsUntil";
 import { useTauriEvent } from "../../lib/useTauriEvent";
 import { AWAKE_CHANGED_EVENT, awakeStatus, startAwake, stopAwake, type AwakeStatus } from "./api";
-import { Segmented } from "./Segmented";
-
-const DURATIONS: { value: number | null; label: string }[] = [
-  { value: 30, label: "30 phút" },
-  { value: 60, label: "1 giờ" },
-  { value: 120, label: "2 giờ" },
-  { value: null, label: "Luôn" },
-];
 
 export function KeepAwakeCard() {
+  const t = useTranslator();
   const [status, setStatus] = useState<AwakeStatus | null>(null);
   const [minutes, setMinutes] = useState<number | null>(60);
   const [keepDisplayOn, setKeepDisplayOn] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const remaining = useSecondsUntil(status?.endsAtMs);
+  const [error, setError] = useState<AppError | null>(null);
+  const secondsLeft = useSecondsUntil(status?.endsAtMs);
+  const active = status?.active ?? false;
+
+  const durations: { value: number | null; label: string }[] = [
+    { value: 30, label: t("duration.minutes", { count: 30 }) },
+    { value: 60, label: t("duration.hours", { count: 1 }) },
+    { value: 120, label: t("duration.hours", { count: 2 }) },
+    { value: null, label: t("duration.always") },
+  ];
 
   useEffect(() => {
     awakeStatus().then(setStatus);
@@ -27,41 +32,47 @@ export function KeepAwakeCard() {
 
   async function toggle() {
     try {
-      setStatus(status?.active ? await stopAwake() : await startAwake(minutes, keepDisplayOn));
+      setStatus(active ? await stopAwake() : await startAwake(minutes, keepDisplayOn));
       setError(null);
     } catch (reason) {
-      setError(String(reason));
+      setError(toAppError(reason));
     }
   }
 
-  const active = status?.active ?? false;
-  const state = !active
-    ? "Đang tắt"
-    : `Đang bật${status?.keepDisplayOn ? ", màn hình luôn sáng" : ""} · ${remaining === null ? "không giới hạn" : `còn ${countdown(remaining)}`}`;
+  function describeState() {
+    if (!active) return t("awake.off");
+    const remaining =
+      secondsLeft === null ? t("awake.unlimited") : t("awake.remaining", { time: countdown(secondsLeft) });
+    return t(status?.keepDisplayOn ? "awake.onWithDisplay" : "awake.on", { remaining });
+  }
 
   return (
     <section className={`utility-card ${active ? "on" : ""}`}>
       <header className="utility-header">
         <Coffee size={18} />
         <div>
-          <h3>Giữ máy thức</h3>
-          <p>Không cho máy ngủ khi build, tải file hay chạy job dài. Đang bật thì có ☕ trên thanh menu.</p>
+          <h3>{t("awake.title")}</h3>
+          <p>{t("awake.body")}</p>
         </div>
       </header>
-      <div className="utility-status">{state}</div>
+      <div className="utility-status">{describeState()}</div>
       <div className="utility-controls">
-        {!active && <Segmented options={DURATIONS} value={minutes} onChange={setMinutes} />}
+        {!active && <Segmented options={durations} value={minutes} onChange={setMinutes} />}
         <button className={active ? "secondary-button small" : "primary-button small"} onClick={toggle}>
-          {active ? "Tắt" : "Bật"}
+          {active ? t("awake.turnOff") : t("awake.turnOn")}
         </button>
       </div>
       {!active && (
         <label className="checkbox utility-option">
           <input type="checkbox" checked={keepDisplayOn} onChange={(event) => setKeepDisplayOn(event.target.checked)} />
-          Giữ màn hình luôn sáng
+          {t("awake.keepDisplay")}
         </label>
       )}
-      {error && <p className="error-text utility-error">{error}</p>}
+      {error && (
+        <p className="utility-error">
+          <ErrorText error={error} />
+        </p>
+      )}
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { ClipboardPicker } from "./floating/ClipboardPicker";
 import { KeyboardLockOverlay } from "./floating/KeyboardLockOverlay";
 import { QuickTranslate } from "./floating/QuickTranslate";
 import { SelectionBubble } from "./floating/SelectionBubble";
+import { PreferencesProvider } from "./lib/PreferencesProvider";
 import "./styles.css";
 
 const VIEWS_BY_WINDOW: Record<string, ComponentType> = {
@@ -19,6 +20,8 @@ const Root = VIEWS_BY_WINDOW[getCurrentWindow().label] ?? App;
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    <Root />
+    <PreferencesProvider>
+      <Root />
+    </PreferencesProvider>
   </React.StrictMode>,
 );

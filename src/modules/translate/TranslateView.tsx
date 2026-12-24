@@ -1,16 +1,23 @@
 import { useState } from "react";
 import { Check, Copy, Eraser } from "lucide-react";
+import { ErrorText } from "../../components/ErrorText";
+import { usePreferences } from "../../lib/preferences";
 import { useTransientFlag } from "../../lib/useTransientFlag";
+import { ConsentNotice } from "./ConsentNotice";
+import { detectedLanguageName, sourceLanguage, translatedLanguage } from "./languages";
+import { LanguageSelect } from "./LanguageSelect";
 import { QuotaFooter } from "./QuotaFooter";
 import { SpeakButton } from "./SpeakButton";
 import { useSpeech } from "./speech";
-import { LANGUAGES, detectedLanguageName, sourceLanguage, translatedLanguage, useTranslation } from "./useTranslation";
+import { useTranslation } from "./useTranslation";
 
 const COPIED_MS = 1200;
 
 export function TranslateView() {
+  const { preferences, t } = usePreferences();
+  const allowed = preferences.translationConsent;
   const [source, setSource] = useState("");
-  const { target, setTarget, result, error, loading, retry } = useTranslation(source);
+  const { target, setTarget, result, error, loading, retry } = useTranslation(source, allowed);
   const [copied, flashCopied] = useTransientFlag(COPIED_MS);
   const speech = useSpeech();
 
@@ -20,7 +27,7 @@ export function TranslateView() {
     flashCopied();
   }
 
-  const detectedName = detectedLanguageName(result?.detected);
+  const detectedName = detectedLanguageName(t, result?.detected);
 
   return (
     <div className="module translate">
@@ -28,20 +35,20 @@ export function TranslateView() {
         <textarea
           autoFocus
           className="translate-input"
-          placeholder="Nhập hoặc dán văn bản… (hoặc bôi đen chữ ở bất kỳ đâu rồi bấm icon DevKit hiện ra)"
+          placeholder={t("translate.placeholder")}
           value={source}
           onChange={(event) => setSource(event.target.value)}
         />
         <div className="translate-bar">
-          <span className="muted">{detectedName ? `Phát hiện: ${detectedName}` : " "}</span>
+          <span className="muted">{detectedName ? t("translate.detected", { language: detectedName }) : " "}</span>
           {source && (
             <span className="translate-actions">
               <SpeakButton
-                label="Đọc"
+                label={t("translate.listen")}
                 speaking={speech.speakingKey === "source"}
                 onClick={() => speech.toggle("source", source, sourceLanguage(source, result))}
               />
-              <button className="icon-button" title="Xoá" onClick={() => setSource("")}>
+              <button className="icon-button" title={t("translate.clear")} onClick={() => setSource("")}>
                 <Eraser size={13} />
               </button>
             </span>
@@ -50,48 +57,48 @@ export function TranslateView() {
       </div>
 
       <div className="translate-target">
-        <span className="muted">Dịch sang</span>
+        <span className="muted">{t("translate.target")}</span>
         <LanguageSelect value={target} onChange={setTarget} />
       </div>
 
       <div className={`translate-pane result ${loading ? "loading" : ""}`}>
-        <div className="translate-output">
-          {error ? (
-            <span className="error-text">{error}</span>
-          ) : (
-            result?.text || <span className="muted">{loading ? "Đang dịch…" : "Bản dịch sẽ hiện ở đây"}</span>
-          )}
-        </div>
-        <div className="translate-bar">
-          <span className={speech.error ? "error-text" : "muted"}>{speech.error ?? " "}</span>
-          {result?.text && (
-            <span className="translate-actions">
-              <SpeakButton
-                label="Đọc"
-                speaking={speech.speakingKey === "result"}
-                onClick={() => speech.toggle("result", result.text, translatedLanguage(target, result))}
-              />
-              <button className="icon-button" title="Copy bản dịch" onClick={copyResult}>
-                {copied ? <Check size={13} /> : <Copy size={13} />}
-              </button>
-            </span>
-          )}
-        </div>
+        {allowed ? (
+          <>
+            <div className="translate-output">
+              {error ? (
+                <ErrorText error={error} onRetry={retry} />
+              ) : (
+                result?.text || (
+                  <span className="muted">{loading ? t("translate.working") : t("translate.result")}</span>
+                )
+              )}
+            </div>
+            <div className="translate-bar">
+              {speech.error ? (
+                <ErrorText error={speech.error} />
+              ) : (
+                <span className="muted">{result?.truncated ? t("translate.truncated") : " "}</span>
+              )}
+              {result?.text && (
+                <span className="translate-actions">
+                  <SpeakButton
+                    label={t("translate.listen")}
+                    speaking={speech.speakingKey === "result"}
+                    onClick={() => speech.toggle("result", result.text, translatedLanguage(target, result))}
+                  />
+                  <button className="icon-button" title={t("translate.copy")} onClick={copyResult}>
+                    {copied ? <Check size={13} /> : <Copy size={13} />}
+                  </button>
+                </span>
+              )}
+            </div>
+          </>
+        ) : (
+          <ConsentNotice />
+        )}
       </div>
 
       <QuotaFooter onEmailChanged={() => error && retry()} />
     </div>
-  );
-}
-
-export function LanguageSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  return (
-    <select className="language-select" value={value} onChange={(event) => onChange(event.target.value)}>
-      {Object.entries(LANGUAGES).map(([code, label]) => (
-        <option key={code} value={code}>
-          {label}
-        </option>
-      ))}
-    </select>
   );
 }

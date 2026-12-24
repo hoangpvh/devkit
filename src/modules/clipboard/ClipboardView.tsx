@@ -1,72 +1,72 @@
-import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { EyeOff, Pin, PinOff, Search, X } from "lucide-react";
+import { ErrorBanner } from "../../components/ErrorText";
+import { PermissionPrompt } from "../../components/PermissionPrompt";
+import { useAccessibilityGranted } from "../../lib/accessibility";
+import { toAppError } from "../../lib/errors";
 import { timeAgo } from "../../lib/format";
-import { useTauriEvent } from "../../lib/useTauriEvent";
+import { useTranslator } from "../../lib/preferences";
+import { useTransientError } from "../../lib/useTransientError";
 import { useTransientFlag } from "../../lib/useTransientFlag";
-import {
-  CLIPBOARD_CHANGED_EVENT,
-  clipboardHistory,
-  copyClip,
-  deleteClip,
-  imageSrc,
-  matchesClip,
-  pasteClip,
-  pinnedFirst,
-  togglePin,
-  type ClipItem,
-} from "./api";
+import { copyClip, deleteClip, imageSrc, matchesClip, pasteClip, togglePin, type ClipItem } from "./api";
 import { ClearHistoryButton } from "./ClearHistoryButton";
 import { IgnoredApps } from "./IgnoredApps";
+import { useClipboardHistory } from "./useClipboardHistory";
 
 const FEEDBACK_MS = 1200;
 
-function useClipboardHistory() {
-  const [items, setItems] = useState<ClipItem[]>([]);
-  const refresh = useCallback(() => {
-    clipboardHistory().then(setItems);
-  }, []);
-
-  useEffect(refresh, [refresh]);
-  useTauriEvent(CLIPBOARD_CHANGED_EVENT, refresh);
-  return items;
-}
-
 function ClipMeta({ item }: { item: ClipItem }) {
-  const parts = [timeAgo(item.copiedAt)];
+  const t = useTranslator();
+  const parts = [timeAgo(t, item.copiedAt)];
   if (item.sourceApp) parts.push(item.sourceApp);
   if (item.image) parts.push(`${item.image.width}×${item.image.height}`);
-  else parts.push(`${item.text.length.toLocaleString("vi")} ký tự`);
-  if (item.hasFormatting) parts.push("có định dạng");
+  else parts.push(t.plural("clipboard.chars", item.text.length));
+  if (item.hasFormatting) parts.push(t("clipboard.formatted"));
   return <span>{parts.join(" · ")}</span>;
 }
 
 export function ClipboardView() {
-  const items = useClipboardHistory();
+  const t = useTranslator();
+  const { items, saveError } = useClipboardHistory();
+  const granted = useAccessibilityGranted();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
   const [showIgnored, setShowIgnored] = useState(false);
+  const [askPermission, setAskPermission] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [showCopied, flashCopied] = useTransientFlag(FEEDBACK_MS);
+  const [actionError, setActionError] = useTransientError();
 
-  const visible = pinnedFirst(items).filter((item) => matchesClip(item, query));
-
-  useEffect(() => setSelected(0), [query]);
+  const visible = items.filter((item) => matchesClip(t, item, query));
 
   async function copy(item: ClipItem) {
-    await copyClip(item.id);
-    setCopiedId(item.id);
-    flashCopied();
+    try {
+      await copyClip(item.id);
+      setCopiedId(item.id);
+      flashCopied();
+    } catch (reason) {
+      setActionError(toAppError(reason));
+    }
+  }
+
+  async function paste(item: ClipItem, plainText: boolean) {
+    if (granted === false) {
+      setAskPermission(true);
+      await copy(item);
+      return;
+    }
+    pasteClip(item.id, plainText).catch((reason) => setActionError(toAppError(reason)));
   }
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setSelected((index) => Math.min(index + 1, visible.length - 1));
+      setSelected((index) => Math.max(0, Math.min(index + 1, visible.length - 1)));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setSelected((index) => Math.max(index - 1, 0));
-    } else if (event.key === "Enter" && visible[selected]) {
-      pasteClip(visible[selected].id, event.altKey);
+    } else if (event.key === "Enter" && event.target instanceof HTMLInputElement && visible[selected]) {
+      paste(visible[selected], event.altKey);
     }
   }
 
@@ -77,14 +77,18 @@ export function ClipboardView() {
           <Search size={13} />
           <input
             autoFocus
-            placeholder="Tìm chữ, tên app, “ảnh”…"
+            placeholder={t("clipboard.search")}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelected(0);
+            }}
           />
         </div>
         <button
           className={`icon-button ${showIgnored ? "active" : ""}`}
-          title="App bỏ qua"
+          title={t("clipboard.ignoredApps")}
+          aria-pressed={showIgnored}
           onClick={() => setShowIgnored(!showIgnored)}
         >
           <EyeOff size={14} />
@@ -93,6 +97,7 @@ export function ClipboardView() {
       </div>
 
       {showIgnored && <IgnoredApps />}
+      {askPermission && granted === false && <PermissionPrompt />}
 
       <ul className="clip-list">
         {visible.map((item, index) => (
@@ -109,12 +114,24 @@ export function ClipboardView() {
             )}
             <div className="clip-meta">
               {item.pinned && <Pin size={11} className="pinned-icon" />}
-              {showCopied && copiedId === item.id ? <span className="copied">Đã copy ✓</span> : <ClipMeta item={item} />}
+              {showCopied && copiedId === item.id ? (
+                <span className="copied">{t("common.copied")}</span>
+              ) : (
+                <ClipMeta item={item} />
+              )}
               <div className="clip-actions" onClick={(event) => event.stopPropagation()}>
-                <button className="icon-button" title={item.pinned ? "Bỏ ghim" : "Ghim"} onClick={() => togglePin(item.id)}>
+                <button
+                  className="icon-button"
+                  title={item.pinned ? t("clipboard.unpin") : t("clipboard.pin")}
+                  onClick={() => togglePin(item.id)}
+                >
                   {item.pinned ? <PinOff size={13} /> : <Pin size={13} />}
                 </button>
-                <button className="icon-button danger" title="Xoá" onClick={() => deleteClip(item.id)}>
+                <button
+                  className="icon-button danger"
+                  title={t("clipboard.delete")}
+                  onClick={() => deleteClip(item.id)}
+                >
                   <X size={14} />
                 </button>
               </div>
@@ -122,13 +139,15 @@ export function ClipboardView() {
           </li>
         ))}
         {visible.length === 0 && (
-          <li className="empty">{query ? "Không có mục nào khớp" : "Copy gì đó, nó sẽ hiện ở đây"}</li>
+          <li className="empty">{query ? t("clipboard.noMatch") : t("clipboard.empty")}</li>
         )}
       </ul>
 
+      <ErrorBanner error={actionError ?? saveError} />
+
       <footer className="statusbar">
-        <span>{items.length} mục</span>
-        <span>Click copy · ↵ dán · ⌥↵ dán không định dạng</span>
+        <span>{t.plural("clipboard.items", items.length)}</span>
+        <span>{t("clipboard.hint")}</span>
       </footer>
     </div>
   );

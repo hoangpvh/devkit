@@ -1,13 +1,15 @@
+import type { Translator } from "../i18n/messages";
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export function timeAgo(timestamp: number, now = Date.now()): string {
+export function timeAgo(t: Translator, timestamp: number, now = Date.now()): string {
   const elapsed = now - timestamp;
-  if (elapsed < MINUTE) return "vừa xong";
-  if (elapsed < HOUR) return `${Math.floor(elapsed / MINUTE)} phút trước`;
-  if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)} giờ trước`;
-  return `${Math.floor(elapsed / DAY)} ngày trước`;
+  if (elapsed < MINUTE) return t("time.justNow");
+  if (elapsed < HOUR) return t.plural("time.minutesAgo", Math.floor(elapsed / MINUTE));
+  if (elapsed < DAY) return t.plural("time.hoursAgo", Math.floor(elapsed / HOUR));
+  return t.plural("time.daysAgo", Math.floor(elapsed / DAY));
 }
 
 export function clock(totalSeconds: number): string {

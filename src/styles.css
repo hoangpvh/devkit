@@ -272,6 +272,7 @@ input {
 }
 
 .port-row:hover .port-actions,
+.port-actions:focus-within,
 .port-actions:has(.pill-button) {
   opacity: 1;
 }
@@ -360,6 +361,40 @@ input {
   border-radius: 6px;
   background: var(--accent-soft);
   color: var(--accent);
+}
+
+.setting-row.stacked {
+  display: block;
+}
+
+.setting-row-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-row.stacked .permission-buttons {
+  margin-top: 8px;
+}
+
+.setting-row.unavailable {
+  opacity: 0.55;
+}
+
+.setting-row .language-select {
+  flex: 0 1 170px;
+}
+
+.setting-row .pill-button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.setting-note {
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
 }
 
 .setting-label {
@@ -548,7 +583,8 @@ code {
   opacity: 0;
 }
 
-.clip-row.selected .clip-actions {
+.clip-row.selected .clip-actions,
+.clip-actions:focus-within {
   opacity: 1;
 }
 
@@ -972,17 +1008,6 @@ code {
   opacity: 0.55;
 }
 
-.quick-permission {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 10px;
-  padding: 10px 14px;
-  font-size: 13px;
-}
-
 /* Selection bubble */
 
 .selection-bubble {
@@ -1342,4 +1367,187 @@ code {
 
 .hold-button span {
   position: relative;
+}
+
+/* Permission, consent and update notices */
+
+.permission-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 10px 8px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  font-size: 12.5px;
+}
+
+.permission-buttons,
+.consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.permission-granted {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.consent {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  font-size: 12.5px;
+}
+
+.consent h3 {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.consent-warning {
+  font-weight: 600;
+}
+
+.consent-actions {
+  margin-top: 4px;
+}
+
+.update-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 10px 0;
+  padding: 8px 8px 8px 12px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  font-size: 12.5px;
+}
+
+.update-notice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.update-notice pre {
+  max-height: 120px;
+  margin-top: 6px;
+  overflow-y: auto;
+  font-family: inherit;
+  font-size: 12px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+.link-button.retry {
+  margin-left: 8px;
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+/* First run */
+
+.onboarding-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px 0;
+}
+
+.onboarding-header .language-select {
+  flex: 0 1 170px;
+  margin-left: auto;
+}
+
+.onboarding-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 22px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.onboarding-body h1 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.onboarding-body .setting-row + .setting-row {
+  margin-top: -6px;
+}
+
+.onboarding-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.onboarding-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.onboarding-list svg,
+.onboarding-warning svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--accent);
+}
+
+.onboarding-warning {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+}
+
+.onboarding-warning svg {
+  color: var(--warn);
+}
+
+.onboarding-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 22px 18px;
+}
+
+.onboarding-footer .secondary-button {
+  height: 36px;
+  border-radius: 18px;
+  padding: 0 16px;
+}
+
+.onboarding-footer .primary-button {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

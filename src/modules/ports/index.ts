@@ -4,8 +4,8 @@ import { PortsView } from "./PortsView";
 
 export const portsModule: DevModule = {
   id: "ports",
-  name: "Ports",
-  description: "Xem và tắt tiến trình đang chiếm port",
+  nameKey: "ports.name",
+  descriptionKey: "ports.description",
   icon: Network,
   View: PortsView,
 };

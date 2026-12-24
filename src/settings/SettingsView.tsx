@@ -1,87 +1,84 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { Power } from "lucide-react";
+import { Toggle } from "../components/Toggle";
+import { usePreferences, type ModuleId } from "../lib/preferences";
 import { modules } from "../modules/registry";
+import type { useUpdates } from "../updates/useUpdates";
+import { LanguagePicker } from "./LanguagePicker";
+import { PrivacySettings } from "./PrivacySettings";
 import { ShortcutSettings } from "./ShortcutSettings";
-import type { Settings } from "./useSettings";
+import { UpdateSettings } from "./UpdateSettings";
 
-interface SettingsViewProps {
-  settings: Settings;
-  onToggleModule: (id: string, enabled: boolean) => void;
-}
+export function SettingsView({ updates }: { updates: ReturnType<typeof useUpdates> }) {
+  const { preferences, t, update } = usePreferences();
+  const { disabledModules } = preferences;
 
-export function SettingsView({ settings, onToggleModule }: SettingsViewProps) {
-  const [launchAtLogin, setLaunchAtLogin] = useState(false);
-
-  useEffect(() => {
-    isEnabled().then(setLaunchAtLogin).catch(() => setLaunchAtLogin(false));
-  }, []);
-
-  async function toggleLaunchAtLogin(next: boolean) {
-    await (next ? enable() : disable());
-    setLaunchAtLogin(await isEnabled());
+  function setModuleEnabled(id: ModuleId, enabled: boolean) {
+    const others = disabledModules.filter((disabled) => disabled !== id);
+    update({ disabledModules: enabled ? others : [...others, id] });
   }
 
   return (
     <div className="settings">
       <section>
-        <h2>Chung</h2>
-        <Toggle
-          label="Mở cùng macOS"
-          hint="Tự chạy DevKit khi đăng nhập"
-          checked={launchAtLogin}
-          onChange={toggleLaunchAtLogin}
-        />
+        <h2>{t("settings.general")}</h2>
+        <div className="setting-row">
+          <div className="setting-label">{t("settings.language")}</div>
+          <LanguagePicker />
+        </div>
+        <LaunchAtLogin />
       </section>
 
       <ShortcutSettings />
+      <PrivacySettings />
 
       <section>
-        <h2>Module</h2>
+        <h2>{t("settings.modules")}</h2>
+        <p className="setting-note">{t("settings.modulesHint")}</p>
         {modules.map((module) => (
           <Toggle
             key={module.id}
             icon={<module.icon size={15} />}
-            label={module.name}
-            hint={module.description}
-            checked={!settings.disabledModules.includes(module.id)}
-            onChange={(enabled) => onToggleModule(module.id, enabled)}
+            label={t(module.nameKey)}
+            hint={t(module.descriptionKey)}
+            checked={!disabledModules.includes(module.id)}
+            onChange={(enabled) => setModuleEnabled(module.id, enabled)}
           />
         ))}
       </section>
 
+      <UpdateSettings updates={updates} />
+
       <button className="quit-button" onClick={() => invoke("quit_app")}>
-        <Power size={14} /> Thoát DevKit
+        <Power size={14} /> {t("settings.quit")}
       </button>
     </div>
   );
 }
 
-interface ToggleProps {
-  label: string;
-  hint: string;
-  checked: boolean;
-  icon?: ReactNode;
-  onChange: (checked: boolean) => void;
-}
+function LaunchAtLogin() {
+  const { t } = usePreferences();
+  const [launchAtLogin, setLaunchAtLogin] = useState(false);
 
-function Toggle({ label, hint, checked, icon, onChange }: ToggleProps) {
+  useEffect(() => {
+    isEnabled()
+      .then(setLaunchAtLogin)
+      .catch(() => setLaunchAtLogin(false));
+  }, []);
+
+  async function toggle(next: boolean) {
+    await (next ? enable() : disable());
+    setLaunchAtLogin(await isEnabled());
+  }
+
   return (
-    <label className="setting-row clickable">
-      <div className="setting-text">
-        {icon && <span className="setting-icon">{icon}</span>}
-        <div>
-          <div className="setting-label">{label}</div>
-          <div className="setting-hint">{hint}</div>
-        </div>
-      </div>
-      <input
-        type="checkbox"
-        className="switch"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-    </label>
+    <Toggle
+      label={t("settings.launchAtLogin")}
+      hint={t("settings.launchAtLoginHint")}
+      checked={launchAtLogin}
+      onChange={toggle}
+    />
   );
 }

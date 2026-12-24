@@ -1,61 +1,49 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Pin, ShieldCheck, X } from "lucide-react";
+import { requestAccessibility, useAccessibilityGranted } from "../lib/accessibility";
 import { timeAgo } from "../lib/format";
+import { useTranslator } from "../lib/preferences";
 import { useTauriEvent } from "../lib/useTauriEvent";
 import { ClearHistoryButton } from "../modules/clipboard/ClearHistoryButton";
 import {
-  CLIPBOARD_CHANGED_EVENT,
   PICKER_SHOWN_EVENT,
-  canPaste,
-  clipboardHistory,
   deleteClip,
   describeClip,
   imageSrc,
   matchesClip,
   pasteClip,
-  pinnedFirst,
-  requestPastePermission,
   type ClipItem,
 } from "../modules/clipboard/api";
+import { useClipboardHistory } from "../modules/clipboard/useClipboardHistory";
 
 const QUICK_PICK_COUNT = 9;
+const PREVIEW_CHARS = 600;
 
 function firstLine(text: string): string {
   return text.trim().split("\n")[0];
 }
 
 export function ClipboardPicker() {
-  const [items, setItems] = useState<ClipItem[]>([]);
+  const t = useTranslator();
+  const { items, refresh } = useClipboardHistory();
+  const pasteAllowed = useAccessibilityGranted();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
-  const [pasteAllowed, setPasteAllowed] = useState(true);
+  const [highlighted, setHighlighted] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  const refresh = useCallback(() => {
-    clipboardHistory().then((history) => setItems(pinnedFirst(history)));
-    canPaste().then(setPasteAllowed);
-  }, []);
-
-  const resetForNewSession = useCallback(() => {
+  useTauriEvent(PICKER_SHOWN_EVENT, () => {
     setQuery("");
-    setSelected(0);
+    setHighlighted(0);
     refresh();
     inputRef.current?.focus();
-  }, [refresh]);
+  });
 
-  useEffect(refresh, [refresh]);
-  useTauriEvent(CLIPBOARD_CHANGED_EVENT, refresh);
-  useTauriEvent(PICKER_SHOWN_EVENT, resetForNewSession);
-
-  const visible = items.filter((item) => matchesClip(item, query));
+  const visible = items.filter((item) => matchesClip(t, item, query));
+  const selected = Math.max(Math.min(highlighted, visible.length - 1), 0);
   const current = visible[selected];
 
-  useEffect(() => setSelected(0), [query]);
-  useEffect(() => {
-    setSelected((index) => Math.max(Math.min(index, visible.length - 1), 0));
-  }, [visible.length]);
   useEffect(() => {
     listRef.current?.children[selected]?.scrollIntoView({ block: "nearest" });
   }, [selected]);
@@ -70,10 +58,10 @@ export function ClipboardPicker() {
       invoke("floating_dismiss", { label: "picker" });
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
-      setSelected((index) => Math.min(index + 1, visible.length - 1));
+      setHighlighted(Math.min(selected + 1, visible.length - 1));
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
-      setSelected((index) => Math.max(index - 1, 0));
+      setHighlighted(Math.max(selected - 1, 0));
     } else if (event.key === "Enter") {
       event.preventDefault();
       choose(current, event.altKey);
@@ -90,9 +78,12 @@ export function ClipboardPicker() {
           ref={inputRef}
           autoFocus
           className="picker-search"
-          placeholder="Gõ để tìm…"
+          placeholder={t("clipboard.typeToFind")}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setHighlighted(0);
+          }}
         />
         <ClearHistoryButton items={items} />
       </div>
@@ -102,19 +93,18 @@ export function ClipboardPicker() {
           <li
             key={item.id}
             className={`picker-row ${index === selected ? "selected" : ""}`}
-            onMouseMove={() => setSelected(index)}
+            onMouseMove={() => setHighlighted(index)}
             onClick={(event) => choose(item, event.altKey)}
           >
             {item.pinned && <Pin size={11} className="pinned-icon" />}
             {item.image && <img className="picker-thumb" src={imageSrc(item.image)} alt="" loading="lazy" />}
-            <span className="picker-text">{item.image ? describeClip(item) : firstLine(item.text)}</span>
+            <span className="picker-text">{item.image ? describeClip(t, item) : firstLine(item.text)}</span>
             <span className="picker-hint">
-              {index < QUICK_PICK_COUNT ? `⌘${index + 1}` : timeAgo(item.copiedAt)}
+              {index < QUICK_PICK_COUNT ? `⌘${index + 1}` : timeAgo(t, item.copiedAt)}
             </span>
             <button
               className="picker-delete"
-              title="Xoá mục này"
-              aria-label="Xoá mục này"
+              title={t("clipboard.delete")}
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => {
                 event.stopPropagation();
@@ -125,21 +115,21 @@ export function ClipboardPicker() {
             </button>
           </li>
         ))}
-        {visible.length === 0 && <li className="empty">{query ? "Không có mục nào khớp" : "Chưa có gì trong lịch sử"}</li>}
+        {visible.length === 0 && <li className="empty">{query ? t("clipboard.noMatch") : t("clipboard.empty")}</li>}
       </ul>
 
       {current && <PickerPreview item={current} />}
 
       <footer className="statusbar">
-        {pasteAllowed ? (
-          <span>↵ dán · ⌥↵ không định dạng · ⌘1–9 · Esc</span>
-        ) : (
+        {pasteAllowed === false ? (
           <>
-            <span>↵ copy (chưa tự dán được)</span>
-            <button className="link-button" onClick={() => requestPastePermission()}>
-              <ShieldCheck size={12} /> Bật tự dán
+            <span>{t("clipboard.copyOnly")}</span>
+            <button className="link-button" onClick={() => requestAccessibility()}>
+              <ShieldCheck size={12} /> {t("clipboard.enablePaste")}
             </button>
           </>
+        ) : (
+          <span>{t("clipboard.pickerHint")}</span>
         )}
       </footer>
     </div>
@@ -147,7 +137,8 @@ export function ClipboardPicker() {
 }
 
 function PickerPreview({ item }: { item: ClipItem }) {
-  const details = [item.sourceApp, timeAgo(item.copiedAt), item.hasFormatting ? "có định dạng" : null]
+  const t = useTranslator();
+  const details = [item.sourceApp, timeAgo(t, item.copiedAt), item.hasFormatting ? t("clipboard.formatted") : null]
     .filter(Boolean)
     .join(" · ");
   return (
@@ -155,7 +146,7 @@ function PickerPreview({ item }: { item: ClipItem }) {
       {item.image ? (
         <img src={imageSrc(item.image)} alt="" />
       ) : (
-        <pre>{item.text.length > 600 ? `${item.text.slice(0, 600)}…` : item.text}</pre>
+        <pre>{item.text.length > PREVIEW_CHARS ? `${item.text.slice(0, PREVIEW_CHARS)}…` : item.text}</pre>
       )}
       <div className="picker-preview-meta">{details}</div>
     </div>

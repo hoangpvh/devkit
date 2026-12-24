@@ -7,7 +7,13 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "check:web": "pnpm typecheck && pnpm lint && pnpm test",
+    "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test",
+    "check": "pnpm --parallel --reporter=append-only \"/^check:/\""
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
@@ -38,5 +44,9 @@
     "typescript-eslint": "^8.77.0",
     "vite": "^8.0.16",
     "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=22"
   }
 }

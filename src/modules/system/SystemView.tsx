@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { ErrorBanner } from "../../components/ErrorText";
+import { Segmented } from "../../components/Segmented";
+import { toAppError } from "../../lib/errors";
+import { useTranslator } from "../../lib/preferences";
+import { useTransientError } from "../../lib/useTransientError";
 import { setTrayMetrics, trayMetrics, type AppUsage, type TrayMetrics } from "./api";
 import { AppRow } from "./AppRow";
-import { formatBytes, formatPercent, formatRate, formatUptime, PRESSURE_LABELS } from "./format";
-import { MetricCard, Sparkline, UsageBar, type Tone } from "./MetricCard";
-import { useSystemSnapshot } from "./useSystemSnapshot";
+import { formatBytes, formatPercent, formatRate, formatUptime } from "./format";
+import { MetricCard, Sparkline, UsageBar } from "./MetricCard";
+import type { Tone } from "./tone";
+import { HISTORY_LENGTH, useSystemSnapshot } from "./useSystemSnapshot";
 
 type SortKey = "cpu" | "memory";
 
 const VISIBLE_APPS = 30;
-const ERROR_VISIBLE_MS = 4000;
 const PRESSURE_TONES: Record<string, Tone> = { normal: "normal", warning: "warn", critical: "danger" };
 
 const percentOf = (part: number, whole: number) => (whole > 0 ? (part * 100) / whole : 0);
@@ -20,21 +25,16 @@ function sortApps(apps: AppUsage[], key: SortKey) {
 }
 
 export function SystemView() {
-  const { snapshot, cpuHistory, error, refresh, historyLength } = useSystemSnapshot();
+  const t = useTranslator();
+  const { snapshot, cpuHistory, error, refresh } = useSystemSnapshot();
   const [sortKey, setSortKey] = useState<SortKey>("cpu");
   const [query, setQuery] = useState("");
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionError, setActionError] = useTransientError();
   const [tray, setTray] = useState<TrayMetrics | null>(null);
 
   useEffect(() => {
     trayMetrics().then(setTray);
   }, []);
-
-  useEffect(() => {
-    if (!actionError) return;
-    const timer = window.setTimeout(() => setActionError(null), ERROR_VISIBLE_MS);
-    return () => window.clearTimeout(timer);
-  }, [actionError]);
 
   const visibleApps = useMemo(() => {
     const apps = snapshot?.apps ?? [];
@@ -49,27 +49,26 @@ export function SystemView() {
     if (!tray) return;
     const next = { ...tray, [key]: !tray[key] };
     setTray(next);
-    setTrayMetrics(next);
+    setTrayMetrics(next).catch((reason) => setActionError(toAppError(reason)));
   }
 
   const metrics = snapshot?.metrics;
-  const message = actionError ?? error;
 
   return (
     <div className="module system">
       {metrics ? (
         <div className="metric-grid">
-          <MetricCard label="CPU" value={formatPercent(metrics.cpuPercent)} detail={`${metrics.cpuCores} lõi`}>
-            <Sparkline values={cpuHistory} length={historyLength} />
+          <MetricCard label="CPU" value={formatPercent(metrics.cpuPercent)} detail={t("system.cores", { count: metrics.cpuCores })}>
+            <Sparkline values={cpuHistory} length={HISTORY_LENGTH} />
           </MetricCard>
           <MetricCard
-            label="Bộ nhớ"
+            label={t("system.memory")}
             value={formatBytes(metrics.memoryUsed)}
             detail={
               <>
                 / {formatBytes(metrics.memoryTotal)} ·{" "}
                 <span className={`pressure ${PRESSURE_TONES[metrics.memoryPressure]}`}>
-                  {PRESSURE_LABELS[metrics.memoryPressure]}
+                  {t(`system.pressure.${metrics.memoryPressure}`)}
                 </span>
               </>
             }
@@ -80,14 +79,14 @@ export function SystemView() {
             />
           </MetricCard>
           <MetricCard
-            label="Ổ đĩa"
-            value={`Còn ${formatBytes(metrics.diskTotal - metrics.diskUsed)}`}
+            label={t("system.disk")}
+            value={t("system.free", { size: formatBytes(metrics.diskTotal - metrics.diskUsed) })}
             detail={`${formatBytes(metrics.diskUsed)} / ${formatBytes(metrics.diskTotal)}`}
           >
             <UsageBar percent={percentOf(metrics.diskUsed, metrics.diskTotal)} />
           </MetricCard>
           <MetricCard
-            label="Mạng"
+            label={t("system.network")}
             value={`↓ ${formatRate(metrics.networkDownPerSec)}`}
             detail={`↑ ${formatRate(metrics.networkUpPerSec)}`}
           />
@@ -99,32 +98,36 @@ export function SystemView() {
       <div className="toolbar">
         <div className="search">
           <Search size={13} />
-          <input placeholder="Tìm app, tiến trình, PID…" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input
+            placeholder={t("system.search")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </div>
-        <div className="segmented">
-          <button className={sortKey === "cpu" ? "active" : ""} onClick={() => setSortKey("cpu")}>
-            CPU
-          </button>
-          <button className={sortKey === "memory" ? "active" : ""} onClick={() => setSortKey("memory")}>
-            Bộ nhớ
-          </button>
-        </div>
+        <Segmented
+          options={[
+            { value: "cpu", label: "CPU" },
+            { value: "memory", label: t("system.memory") },
+          ]}
+          value={sortKey}
+          onChange={setSortKey}
+        />
       </div>
 
       <ul className="port-list app-list">
         {visibleApps.map((app) => (
           <AppRow key={app.name} app={app} onChanged={refresh} onError={setActionError} />
         ))}
-        {snapshot && visibleApps.length === 0 && <li className="empty">Không có app nào khớp</li>}
+        {snapshot && visibleApps.length === 0 && <li className="empty">{t("system.noMatch")}</li>}
       </ul>
 
-      {message && <div className="banner error">{message}</div>}
+      <ErrorBanner error={actionError ?? error} />
 
       <footer className="statusbar">
-        <span>{metrics ? `Bật máy ${formatUptime(metrics.uptimeSecs)}` : "Đang đo…"}</span>
+        <span>{metrics ? t("system.uptime", { uptime: formatUptime(t, metrics.uptimeSecs) }) : t("system.measuring")}</span>
         {tray && (
           <span className="tray-toggles">
-            Thanh menu:
+            {t("system.menuBar")}
             <label className="checkbox">
               <input type="checkbox" checked={tray.cpu} onChange={() => toggleTray("cpu")} />
               CPU

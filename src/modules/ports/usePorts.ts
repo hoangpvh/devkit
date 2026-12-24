@@ -1,47 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useCallback, useState } from "react";
+import { toAppError, type AppError } from "../../lib/errors";
+import { usePollingWhileFocused } from "../../lib/usePollingWhileFocused";
 import { listPorts, type ListeningPort } from "./api";
 
 const POLL_INTERVAL_MS = 2500;
 
 export function usePorts() {
-  const [ports, setPorts] = useState<ListeningPort[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [ports, setPorts] = useState<ListeningPort[] | null>(null);
+  const [error, setError] = useState<AppError | null>(null);
 
   const refresh = useCallback(async () => {
     try {
       setPorts(await listPorts());
       setError(null);
     } catch (reason) {
-      setError(String(reason));
-    } finally {
-      setLoading(false);
+      setError(toAppError(reason));
     }
   }, []);
 
-  useEffect(() => {
-    const appWindow = getCurrentWindow();
-    let timer: number | undefined;
-
-    const startPolling = () => {
-      refresh();
-      window.clearInterval(timer);
-      timer = window.setInterval(refresh, POLL_INTERVAL_MS);
-    };
-    const stopPolling = () => window.clearInterval(timer);
-
-    refresh();
-    appWindow.isFocused().then((focused) => focused && startPolling());
-    const unlisten = appWindow.onFocusChanged(({ payload: focused }) =>
-      focused ? startPolling() : stopPolling(),
-    );
-
-    return () => {
-      stopPolling();
-      unlisten.then((dispose) => dispose());
-    };
-  }, [refresh]);
-
-  return { ports, error, loading, refresh };
+  usePollingWhileFocused(refresh, POLL_INTERVAL_MS);
+  return { ports, error, refresh };
 }

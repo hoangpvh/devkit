@@ -1,82 +1,56 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toAppError, type AppError } from "../../lib/errors";
 import { translateAuto, type Translation } from "./api";
+import { AUTO } from "./languages";
 
 const TARGET_STORAGE_KEY = "devkit.translate.target";
 const DEBOUNCE_MS = 500;
 
-export const LANGUAGES: Record<string, string> = {
-  auto: "Tự động (Việt ↔ Anh)",
-  vi: "Tiếng Việt",
-  en: "English",
-  ja: "日本語",
-  ko: "한국어",
-  "zh-CN": "中文",
-};
-
-const DETECTED_NAMES: Record<string, string> = {
-  vi: "tiếng Việt",
-  en: "tiếng Anh",
-  ja: "tiếng Nhật",
-  ko: "tiếng Hàn",
-  "zh-CN": "tiếng Trung",
-};
-
-export function detectedLanguageName(code: string | undefined): string | null {
-  return code ? DETECTED_NAMES[code] ?? code : null;
+interface Outcome {
+  request: string;
+  translation: Translation | null;
+  error: AppError | null;
 }
 
-const VIETNAMESE_LETTERS = /[ăâđêôơưàáạảãầấậẩẫằắặẳẵèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]/i;
+const requestKey = (source: string, target: string) => `${target}\n${source}`;
 
-export function sourceLanguage(source: string, result: Translation | null): string {
-  if (result?.detected) return result.detected;
-  return VIETNAMESE_LETTERS.test(source) ? "vi" : "en";
-}
+export function useTranslation(source: string, allowed: boolean, debounceMs = DEBOUNCE_MS) {
+  const [target, setTargetState] = useState(() => localStorage.getItem(TARGET_STORAGE_KEY) ?? AUTO);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const latestRequest = useRef("");
 
-export function translatedLanguage(target: string, result: Translation | null): string {
-  if (target !== "auto") return target;
-  return result?.detected.startsWith("vi") ? "en" : "vi";
-}
-
-export function useTranslation(source: string, debounceMs = DEBOUNCE_MS) {
-  const [target, setTarget] = useState(() => localStorage.getItem(TARGET_STORAGE_KEY) ?? "auto");
-  const [result, setResult] = useState<Translation | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const requestId = useRef(0);
+  const wanted = allowed && source.trim() !== "";
+  const request = requestKey(source, target);
+  const settled = outcome?.request === request ? outcome : null;
 
   const run = useCallback(async (text: string, language: string) => {
-    const id = ++requestId.current;
-    if (!text.trim()) {
-      setResult(null);
-      setError(null);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    try {
-      const translation = await translateAuto(text, language);
-      if (id === requestId.current) {
-        setResult(translation);
-        setError(null);
-      }
-    } catch (reason) {
-      if (id === requestId.current) setError(String(reason));
-    } finally {
-      if (id === requestId.current) setLoading(false);
-    }
+    const key = requestKey(text, language);
+    latestRequest.current = key;
+    setOutcome(null);
+    const next = await translateAuto(text, language).then(
+      (translation) => ({ request: key, translation, error: null }),
+      (reason) => ({ request: key, translation: null, error: toAppError(reason) }),
+    );
+    if (latestRequest.current === key) setOutcome(next);
   }, []);
 
   useEffect(() => {
-    localStorage.setItem(TARGET_STORAGE_KEY, target);
-    requestId.current += 1;
-    setResult(null);
-    setError(null);
-    setLoading(Boolean(source.trim()));
+    if (!wanted) return;
     const timer = window.setTimeout(() => run(source, target), debounceMs);
     return () => window.clearTimeout(timer);
-  }, [source, target, debounceMs, run]);
+  }, [source, target, wanted, debounceMs, run]);
 
-  const retry = () => run(source, target);
+  function setTarget(next: string) {
+    localStorage.setItem(TARGET_STORAGE_KEY, next);
+    setTargetState(next);
+  }
 
-  return { target, setTarget, result, error, loading, retry };
+  return {
+    target,
+    setTarget,
+    result: wanted ? (settled?.translation ?? null) : null,
+    error: wanted ? (settled?.error ?? null) : null,
+    loading: wanted && !settled,
+    retry: () => run(source, target),
+  };
 }

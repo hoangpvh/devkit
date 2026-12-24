@@ -7,9 +7,13 @@ export function useSecondsUntil(deadlineMs: number | null | undefined): number |
 
   useEffect(() => {
     if (!deadlineMs) return;
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
-    return () => window.clearInterval(timer);
+    const tick = () => setNow(Date.now());
+    const firstTick = window.setTimeout(tick);
+    const timer = window.setInterval(tick, TICK_MS);
+    return () => {
+      window.clearTimeout(firstTick);
+      window.clearInterval(timer);
+    };
   }, [deadlineMs]);
 
   return deadlineMs ? Math.max(0, (deadlineMs - now) / 1000) : null;

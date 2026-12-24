@@ -25,3 +25,11 @@ dist-ssr
 
 # Built installers
 installers
+
+# Signing material and local configuration
+*.key
+*.key.pub
+*.p12
+*.cer
+*.pem
+.env*

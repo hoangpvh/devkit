@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Lock } from "lucide-react";
 import { countdown } from "../lib/format";
+import { useTranslator } from "../lib/preferences";
 import { useSecondsUntil } from "../lib/useSecondsUntil";
 import { useTauriEvent } from "../lib/useTauriEvent";
 import { KEYLOCK_CHANGED_EVENT, keylockStatus, unlockKeyboard, type KeylockStatus } from "../modules/utilities/api";
@@ -8,6 +9,7 @@ import { KEYLOCK_CHANGED_EVENT, keylockStatus, unlockKeyboard, type KeylockStatu
 const HOLD_TO_UNLOCK_MS = 1500;
 
 export function KeyboardLockOverlay() {
+  const t = useTranslator();
   const [status, setStatus] = useState<KeylockStatus | null>(null);
   const remaining = useSecondsUntil(status?.unlocksAtMs);
 
@@ -21,8 +23,8 @@ export function KeyboardLockOverlay() {
       <div className="drag-handle" data-tauri-drag-region />
       <div className="keylock-body" data-tauri-drag-region>
         <Lock size={30} />
-        <h2>Bàn phím đang khoá</h2>
-        <p className="muted">{remaining === null ? " " : `Tự mở sau ${countdown(remaining)}`}</p>
+        <h2>{t("keylock.locked")}</h2>
+        <p className="muted">{remaining === null ? " " : t("keylock.remaining", { time: countdown(remaining) })}</p>
         <HoldToUnlock />
       </div>
     </div>
@@ -30,6 +32,7 @@ export function KeyboardLockOverlay() {
 }
 
 function HoldToUnlock() {
+  const t = useTranslator();
   const [progress, setProgress] = useState(0);
   const frame = useRef<number | null>(null);
 
@@ -65,7 +68,7 @@ function HoldToUnlock() {
       onPointerLeave={cancel}
       style={{ "--progress": progress } as CSSProperties}
     >
-      <span>{progress > 0 ? "Giữ tiếp…" : "Giữ để mở khoá"}</span>
+      <span>{progress > 0 ? t("keylock.keepHolding") : t("keylock.hold")}</span>
     </button>
   );
 }

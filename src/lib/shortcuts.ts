@@ -1,4 +1,4 @@
-import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 export type ShortcutAction = "togglePopover" | "clipboardPicker" | "translateClipboard";
@@ -7,6 +7,7 @@ export interface Binding {
   action: ShortcutAction;
   accelerator: string;
   registered: boolean;
+  available: boolean;
 }
 
 export const listShortcuts = () => invoke<Binding[]>("shortcuts_list");
@@ -14,6 +15,14 @@ export const setShortcut = (action: ShortcutAction, accelerator: string) =>
   invoke<Binding[]>("shortcuts_set", { action, accelerator });
 export const resetShortcuts = () => invoke<Binding[]>("shortcuts_reset");
 export const suspendShortcuts = (suspended: boolean) => invoke<void>("shortcuts_suspend", { suspended });
+
+export function useShortcut(action: ShortcutAction): Binding | undefined {
+  const [bindings, setBindings] = useState<Binding[]>([]);
+  useEffect(() => {
+    listShortcuts().then(setBindings);
+  }, []);
+  return bindings.find((binding) => binding.action === action);
+}
 
 const MODIFIER_SYMBOLS: [string, string][] = [
   ["Ctrl", "⌃"],

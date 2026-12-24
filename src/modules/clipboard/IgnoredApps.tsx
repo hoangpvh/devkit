@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { useTranslator } from "../../lib/preferences";
 import { clipboardSettings, runningApps, setAppIgnored, type AppInfo } from "./api";
 
 export function IgnoredApps() {
+  const t = useTranslator();
   const [ignored, setIgnored] = useState<AppInfo[]>([]);
   const [running, setRunning] = useState<AppInfo[]>([]);
 
@@ -26,20 +28,20 @@ export function IgnoredApps() {
 
   return (
     <div className="ignored-apps">
-      <div className="ignored-title">Không ghi lịch sử khi copy từ các app này</div>
+      <div className="ignored-title">{t("clipboard.ignoredTitle")}</div>
       <div className="ignored-chips">
         {ignored.map((app) => (
           <span key={app.bundleId} className="chip" title={app.bundleId}>
             {app.name}
-            <button onClick={() => update(app, false)} title="Bỏ khỏi danh sách">
+            <button onClick={() => update(app, false)} title={t("clipboard.ignoredRemove")}>
               <X size={11} />
             </button>
           </span>
         ))}
-        {ignored.length === 0 && <span className="muted">Chưa có app nào</span>}
+        {ignored.length === 0 && <span className="muted">{t("clipboard.ignoredNone")}</span>}
       </div>
-      <select value="" onChange={(event) => addFromSelect(event.target.value)}>
-        <option value="">+ Thêm app đang mở…</option>
+      <select aria-label={t("clipboard.ignoredAdd")} value="" onChange={(event) => addFromSelect(event.target.value)}>
+        <option value="">{t("clipboard.ignoredAdd")}</option>
         {candidates.map((app) => (
           <option key={app.bundleId} value={app.bundleId}>
             {app.name}

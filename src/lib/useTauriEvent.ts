@@ -1,12 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { listen } from "@tauri-apps/api/event";
 
 export function useTauriEvent<T>(event: string, handler: (payload: T) => void) {
-  const handlerRef = useRef(handler);
-  handlerRef.current = handler;
+  const onEvent = useEffectEvent(handler);
 
   useEffect(() => {
-    const unlisten = listen<T>(event, ({ payload }) => handlerRef.current(payload));
+    const unlisten = listen<T>(event, ({ payload }) => onEvent(payload));
     return () => {
       unlisten.then((dispose) => dispose());
     };
