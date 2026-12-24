@@ -38,11 +38,9 @@ fn now_ms() -> u64 {
 
 fn status(state: &AwakeState) -> AwakeStatus {
     match state.session.lock().unwrap().as_ref() {
-        Some(session) => AwakeStatus {
-            active: true,
-            keep_display_on: session.keep_display_on,
-            ends_at_ms: session.ends_at_ms,
-        },
+        Some(session) => {
+            AwakeStatus { active: true, keep_display_on: session.keep_display_on, ends_at_ms: session.ends_at_ms }
+        }
         None => AwakeStatus { active: false, keep_display_on: false, ends_at_ms: None },
     }
 }
@@ -109,11 +107,8 @@ pub fn awake_start(
         .spawn()
         .map_err(|error| format!("Không bật được: {error}"))?;
     let pid = child.id();
-    *state.session.lock().unwrap() = Some(Session {
-        child,
-        keep_display_on,
-        ends_at_ms: minutes.map(|minutes| now_ms() + minutes * 60_000),
-    });
+    *state.session.lock().unwrap() =
+        Some(Session { child, keep_display_on, ends_at_ms: minutes.map(|minutes| now_ms() + minutes * 60_000) });
     watch_until_exit(app.clone(), pid);
     changed(&app);
     Ok(status(&state))

@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 use std::ptr;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -74,11 +74,11 @@ extern "C" fn swallow_keys(_proxy: *mut c_void, event_type: u32, event: CGEventR
 }
 
 fn install_tap() -> Option<Tap> {
-    let mask = [KEY_DOWN, KEY_UP, FLAGS_CHANGED, SYSTEM_DEFINED]
-        .iter()
-        .fold(0u64, |mask, event_type| mask | 1 << event_type);
+    let mask =
+        [KEY_DOWN, KEY_UP, FLAGS_CHANGED, SYSTEM_DEFINED].iter().fold(0u64, |mask, event_type| mask | 1 << event_type);
     unsafe {
-        let port = CGEventTapCreate(SESSION_EVENT_TAP, HEAD_INSERT, TAP_OPTION_DEFAULT, mask, swallow_keys, ptr::null_mut());
+        let port =
+            CGEventTapCreate(SESSION_EVENT_TAP, HEAD_INSERT, TAP_OPTION_DEFAULT, mask, swallow_keys, ptr::null_mut());
         if port.is_null() {
             return None;
         }

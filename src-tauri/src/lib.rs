@@ -1,6 +1,6 @@
-mod modules;
 mod bubble;
 mod floating;
+mod modules;
 mod panel;
 mod popover;
 mod shortcuts;

@@ -152,10 +152,7 @@ impl Sampler {
         self.system.refresh_processes_specifics(
             ProcessesToUpdate::All,
             true,
-            ProcessRefreshKind::nothing()
-                .with_cpu()
-                .with_memory()
-                .with_exe(UpdateKind::OnlyIfNotSet),
+            ProcessRefreshKind::nothing().with_cpu().with_memory().with_exe(UpdateKind::OnlyIfNotSet),
         );
         let processes = self.system.processes().values().map(|process| ProcessSample {
             pid: process.pid().as_u32(),
@@ -179,11 +176,7 @@ struct ProcessSample {
 fn group_by_app(processes: impl Iterator<Item = ProcessSample>) -> Vec<AppUsage> {
     let mut groups: HashMap<String, AppUsage> = HashMap::new();
     for process in processes {
-        let name = process
-            .exe
-            .as_deref()
-            .and_then(outermost_app_name)
-            .unwrap_or(process.name);
+        let name = process.exe.as_deref().and_then(outermost_app_name).unwrap_or(process.name);
         let group = groups.entry(name.clone()).or_insert_with(|| AppUsage {
             name,
             pids: Vec::new(),
@@ -213,15 +206,8 @@ fn memory_pressure() -> MemoryPressure {
     let name = CString::new("kern.memorystatus_vm_pressure_level").unwrap();
     let mut level: libc::c_int = 0;
     let mut size = size_of::<libc::c_int>();
-    let status = unsafe {
-        libc::sysctlbyname(
-            name.as_ptr(),
-            (&raw mut level).cast(),
-            &mut size,
-            std::ptr::null_mut(),
-            0,
-        )
-    };
+    let status =
+        unsafe { libc::sysctlbyname(name.as_ptr(), (&raw mut level).cast(), &mut size, std::ptr::null_mut(), 0) };
     match (status, level) {
         (0, 4) => MemoryPressure::Critical,
         (0, 2) => MemoryPressure::Warning,
@@ -291,10 +277,7 @@ pub async fn system_snapshot(app: AppHandle) -> Result<SystemSnapshot, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<SystemState>();
         let mut sampler = state.sampler()?;
-        Ok(SystemSnapshot {
-            metrics: sampler.metrics(),
-            apps: sampler.apps(),
-        })
+        Ok(SystemSnapshot { metrics: sampler.metrics(), apps: sampler.apps() })
     })
     .await
     .map_err(|error| error.to_string())?
@@ -317,13 +300,7 @@ mod tests {
     use super::*;
 
     fn sample(pid: u32, name: &str, exe: Option<&str>, cpu: f32, memory: u64) -> ProcessSample {
-        ProcessSample {
-            pid,
-            name: name.into(),
-            exe: exe.map(Into::into),
-            cpu_percent: cpu,
-            memory,
-        }
+        ProcessSample { pid, name: name.into(), exe: exe.map(Into::into), cpu_percent: cpu, memory }
     }
 
     #[test]
@@ -345,7 +322,10 @@ mod tests {
         );
 
         assert_eq!(apps[0], AppUsage { name: "node".into(), pids: vec![20], cpu_percent: 40.0, memory: 50 });
-        assert_eq!(apps[1], AppUsage { name: "Google Chrome".into(), pids: vec![10, 11], cpu_percent: 25.0, memory: 400 });
+        assert_eq!(
+            apps[1],
+            AppUsage { name: "Google Chrome".into(), pids: vec![10, 11], cpu_percent: 25.0, memory: 400 }
+        );
         assert_eq!(apps[2].name, "launchd");
     }
 
@@ -364,10 +344,7 @@ mod tests {
             network_up_per_sec: 0,
             uptime_secs: 0,
         };
-        assert_eq!(
-            tray_title(&metrics, TrayMetrics { cpu: true, memory: true }).unwrap(),
-            "CPU 7%  RAM 75%"
-        );
+        assert_eq!(tray_title(&metrics, TrayMetrics { cpu: true, memory: true }).unwrap(), "CPU 7%  RAM 75%");
         assert_eq!(tray_title(&metrics, TrayMetrics { cpu: false, memory: true }).unwrap(), "RAM 75%");
         assert_eq!(tray_title(&metrics, TrayMetrics { cpu: false, memory: false }), None);
     }

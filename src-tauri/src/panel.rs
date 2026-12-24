@@ -1,5 +1,5 @@
 use objc2::runtime::{AnyClass, AnyObject};
-use objc2::{define_class, ClassType, MainThreadMarker, MainThreadOnly};
+use objc2::{ClassType, MainThreadMarker, MainThreadOnly, define_class};
 use objc2_app_kit::{
     NSApplication, NSEvent, NSPanel, NSScreen, NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask,
 };
@@ -90,9 +90,8 @@ impl Anchor {
         match self {
             Self::Mouse => NSEvent::mouseLocation(),
             Self::FromTopLeft(point) => {
-                let primary_height = NSScreen::screens(main_thread)
-                    .firstObject()
-                    .map_or(0.0, |screen| screen.frame().size.height);
+                let primary_height =
+                    NSScreen::screens(main_thread).firstObject().map_or(0.0, |screen| screen.frame().size.height);
                 flip_vertically(point, primary_height)
             }
         }

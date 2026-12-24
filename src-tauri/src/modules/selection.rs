@@ -16,10 +16,8 @@ const AX_TIMEOUT_SECONDS: f32 = 0.5;
 const AX_VALUE_CGRECT: u32 = 3;
 // Native text views describe a selection as a character range, web content as
 // a text marker range.
-const BOUNDS_QUERIES: [(&str, &str); 2] = [
-    ("AXSelectedTextRange", "AXBoundsForRange"),
-    ("AXSelectedTextMarkerRange", "AXBoundsForTextMarkerRange"),
-];
+const BOUNDS_QUERIES: [(&str, &str); 2] =
+    [("AXSelectedTextRange", "AXBoundsForRange"), ("AXSelectedTextMarkerRange", "AXBoundsForTextMarkerRange")];
 const COPY_WAIT: Duration = Duration::from_millis(800);
 const COPY_POLL: Duration = Duration::from_millis(15);
 // Covers the synthetic ⌘C plus the restore of the user's clipboard, so neither
@@ -72,8 +70,7 @@ pub fn read_selected_text(app: &AppHandle) -> Selection {
         AxSelection::Text(text) => Some(text),
         AxSelection::Empty | AxSelection::Unsupported => selected_text_via_copy(app),
     };
-    text.filter(|text| !text.trim().is_empty())
-        .map_or(Selection::Nothing, Selection::Text)
+    text.filter(|text| !text.trim().is_empty()).map_or(Selection::Nothing, Selection::Text)
 }
 
 fn copy_attribute(element: CFTypeRef, name: &str) -> Option<CFTypeRef> {
@@ -98,12 +95,8 @@ fn copy_bounds(element: CFTypeRef, range_name: &str, bounds_name: &str) -> Optio
     let attribute = NSString::from_str(bounds_name);
     let mut value: CFTypeRef = ptr::null();
     unsafe {
-        let status = AXUIElementCopyParameterizedAttributeValue(
-            element,
-            Retained::as_ptr(&attribute).cast(),
-            range,
-            &mut value,
-        );
+        let status =
+            AXUIElementCopyParameterizedAttributeValue(element, Retained::as_ptr(&attribute).cast(), range, &mut value);
         CFRelease(range);
         if status != AX_SUCCESS || value.is_null() {
             return None;
@@ -119,13 +112,10 @@ fn copy_bounds(element: CFTypeRef, range_name: &str, bounds_name: &str) -> Optio
 /// Bottom-right corner of the selected text, measured from the top-left of the primary screen.
 pub fn selection_end() -> Option<NSPoint> {
     let focused = focused_element()?;
-    let bounds = BOUNDS_QUERIES
-        .iter()
-        .find_map(|(range_name, bounds_name)| copy_bounds(focused, range_name, bounds_name));
+    let bounds =
+        BOUNDS_QUERIES.iter().find_map(|(range_name, bounds_name)| copy_bounds(focused, range_name, bounds_name));
     unsafe { CFRelease(focused) };
-    bounds.map(|bounds| {
-        NSPoint::new(bounds.origin.x + bounds.size.width, bounds.origin.y + bounds.size.height)
-    })
+    bounds.map(|bounds| NSPoint::new(bounds.origin.x + bounds.size.width, bounds.origin.y + bounds.size.height))
 }
 
 pub fn accessibility_selection() -> AxSelection {

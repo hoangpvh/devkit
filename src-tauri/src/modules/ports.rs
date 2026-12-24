@@ -24,9 +24,7 @@ pub struct ListeningPort {
 
 #[tauri::command]
 pub async fn list_ports() -> Result<Vec<ListeningPort>, String> {
-    tauri::async_runtime::spawn_blocking(scan_listening_ports)
-        .await
-        .map_err(|error| error.to_string())?
+    tauri::async_runtime::spawn_blocking(scan_listening_ports).await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -73,10 +71,8 @@ fn scan_listening_ports() -> Result<Vec<ListeningPort>, String> {
 }
 
 fn run(program: &str, args: &[&str]) -> Result<String, String> {
-    let output = Command::new(program)
-        .args(args)
-        .output()
-        .map_err(|error| format!("Không chạy được {program}: {error}"))?;
+    let output =
+        Command::new(program).args(args).output().map_err(|error| format!("Không chạy được {program}: {error}"))?;
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
@@ -96,19 +92,17 @@ fn parse_listening_sockets(lsof_output: &str) -> Vec<ListeningPort> {
                 let Some((address, port)) = split_address(value) else {
                     continue;
                 };
-                let entry = by_port_and_pid
-                    .entry((port, pid))
-                    .or_insert_with(|| ListeningPort {
-                        port,
-                        addresses: Vec::new(),
-                        pid,
-                        process: process.clone(),
-                        user: user.clone(),
-                        executable: String::new(),
-                        command: String::new(),
-                        cwd: None,
-                        is_system: false,
-                    });
+                let entry = by_port_and_pid.entry((port, pid)).or_insert_with(|| ListeningPort {
+                    port,
+                    addresses: Vec::new(),
+                    pid,
+                    process: process.clone(),
+                    user: user.clone(),
+                    executable: String::new(),
+                    command: String::new(),
+                    cwd: None,
+                    is_system: false,
+                });
                 if !entry.addresses.contains(&address) {
                     entry.addresses.push(address);
                 }
@@ -166,9 +160,7 @@ fn executable_name(executable: &str) -> String {
 }
 
 fn is_system_path(executable: &str) -> bool {
-    SYSTEM_PATH_PREFIXES
-        .iter()
-        .any(|prefix| executable.starts_with(prefix))
+    SYSTEM_PATH_PREFIXES.iter().any(|prefix| executable.starts_with(prefix))
 }
 
 #[cfg(test)]
@@ -190,13 +182,11 @@ mod tests {
 
     #[test]
     fn parses_ps_columns_with_spaces_in_paths() {
-        let output = "  501 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n   77 /opt/homebrew/bin/postgres\n";
+        let output =
+            "  501 /Applications/Google Chrome.app/Contents/MacOS/Google Chrome\n   77 /opt/homebrew/bin/postgres\n";
         let columns = parse_pid_columns(output);
 
-        assert_eq!(
-            columns.get(&501).unwrap(),
-            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-        );
+        assert_eq!(columns.get(&501).unwrap(), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
         assert_eq!(columns.get(&77).unwrap(), "/opt/homebrew/bin/postgres");
     }
 

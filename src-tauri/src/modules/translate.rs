@@ -181,9 +181,11 @@ fn into_translation(response: ApiResponse) -> Result<Translation, String> {
         .response_status
         .as_ref()
         .is_some_and(|status| status.as_u64() == Some(200) || status.as_str() == Some("200"));
-    let text = response.response_data.translated_text.filter(|_| status_ok).ok_or_else(|| {
-        response.response_details.unwrap_or_else(|| "Dịch vụ dịch trả lỗi".into())
-    })?;
+    let text = response
+        .response_data
+        .translated_text
+        .filter(|_| status_ok)
+        .ok_or_else(|| response.response_details.unwrap_or_else(|| "Dịch vụ dịch trả lỗi".into()))?;
     Ok(Translation {
         text: decode_entities(&text),
         detected: response.response_data.detected_language.unwrap_or_default(),
@@ -191,11 +193,7 @@ fn into_translation(response: ApiResponse) -> Result<Translation, String> {
 }
 
 fn decode_entities(text: &str) -> String {
-    text.replace("&#39;", "'")
-        .replace("&quot;", "\"")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&amp;", "&")
+    text.replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 }
 
 fn split_into_chunks(text: &str, max_bytes: usize) -> Vec<String> {

@@ -2,8 +2,8 @@ use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -75,11 +75,7 @@ impl ClipItem {
                 let png = fs::read(&image.path).ok()?;
                 Some(Content::Image { png, width: image.width, height: image.height })
             }
-            None => Some(Content::Text {
-                plain: self.text.clone(),
-                rtf: self.rtf.clone(),
-                html: self.html.clone(),
-            }),
+            None => Some(Content::Text { plain: self.text.clone(), rtf: self.rtf.clone(), html: self.html.clone() }),
         }
     }
 }
@@ -97,20 +93,14 @@ impl History {
         if is_text && (captured.text.trim().is_empty() || captured.text.chars().count() > MAX_ITEM_CHARS) {
             return false;
         }
-        let previous = self
-            .items
-            .iter()
-            .position(|item| item.has_same_content(&captured))
-            .map(|index| self.items.remove(index));
+        let previous =
+            self.items.iter().position(|item| item.has_same_content(&captured)).map(|index| self.items.remove(index));
         self.next_id += 1;
         let item = ClipItem {
             id: self.next_id,
             rtf: captured.rtf.or_else(|| previous.as_ref().and_then(|item| item.rtf.clone())),
             html: captured.html.or_else(|| previous.as_ref().and_then(|item| item.html.clone())),
-            source_app: previous
-                .as_ref()
-                .and_then(|item| item.source_app.clone())
-                .or(captured.source_app),
+            source_app: previous.as_ref().and_then(|item| item.source_app.clone()).or(captured.source_app),
             pinned: previous.as_ref().is_some_and(|item| item.pinned),
             text: captured.text,
             image: captured.image,
@@ -151,10 +141,7 @@ impl History {
     }
 
     fn referenced_images(&self) -> Vec<&str> {
-        self.items
-            .iter()
-            .filter_map(|item| item.image.as_ref().map(|image| image.path.as_str()))
-            .collect()
+        self.items.iter().filter_map(|item| item.image.as_ref().map(|image| image.path.as_str())).collect()
     }
 }
 
@@ -204,11 +191,7 @@ pub fn suppress_recording(app: &AppHandle, duration: Duration) {
 }
 
 fn is_suppressed(state: &ClipboardState) -> bool {
-    state
-        .suppressed_until
-        .lock()
-        .unwrap()
-        .is_some_and(|until| Instant::now() < until)
+    state.suppressed_until.lock().unwrap().is_some_and(|until| Instant::now() < until)
 }
 
 pub fn start(app: &AppHandle) {
@@ -251,13 +234,7 @@ fn watch_pasteboard(app: AppHandle) {
 }
 
 fn is_ignored(state: &ClipboardState, source: &AppInfo) -> bool {
-    state
-        .settings
-        .lock()
-        .unwrap()
-        .ignored_apps
-        .iter()
-        .any(|ignored| ignored.bundle_id == source.bundle_id)
+    state.settings.lock().unwrap().ignored_apps.iter().any(|ignored| ignored.bundle_id == source.bundle_id)
 }
 
 fn capture(state: &ClipboardState, content: Content, source: Option<AppInfo>) -> Option<Captured> {
@@ -310,18 +287,9 @@ fn now_millis() -> i64 {
 }
 
 fn write_item(state: &ClipboardState, id: u64, plain_only: bool) -> Result<(), String> {
-    let content = state
-        .history
-        .lock()
-        .unwrap()
-        .find(id)
-        .and_then(ClipItem::to_content)
-        .ok_or("Mục này không còn nữa")?;
-    if pasteboard::write(&content, plain_only) {
-        Ok(())
-    } else {
-        Err("Không ghi được vào clipboard".into())
-    }
+    let content =
+        state.history.lock().unwrap().find(id).and_then(ClipItem::to_content).ok_or("Mục này không còn nữa")?;
+    if pasteboard::write(&content, plain_only) { Ok(()) } else { Err("Không ghi được vào clipboard".into()) }
 }
 
 #[tauri::command]
@@ -401,10 +369,7 @@ pub fn clipboard_settings(state: State<ClipboardState>) -> ClipboardSettings {
 
 #[tauri::command]
 pub fn clipboard_running_apps() -> Vec<AppInfo> {
-    apps::running_regular_apps()
-        .into_iter()
-        .filter(|app| app.bundle_id != "com.phamhoang.devkit")
-        .collect()
+    apps::running_regular_apps().into_iter().filter(|app| app.bundle_id != "com.phamhoang.devkit").collect()
 }
 
 #[tauri::command]

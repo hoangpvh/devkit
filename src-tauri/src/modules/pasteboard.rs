@@ -1,7 +1,7 @@
 use objc2::rc::Retained;
 use objc2_app_kit::{
-    NSBitmapImageFileType, NSBitmapImageRep, NSPasteboard, NSPasteboardType, NSPasteboardTypeHTML,
-    NSPasteboardTypePNG, NSPasteboardTypeRTF, NSPasteboardTypeString, NSPasteboardTypeTIFF,
+    NSBitmapImageFileType, NSBitmapImageRep, NSPasteboard, NSPasteboardType, NSPasteboardTypeHTML, NSPasteboardTypePNG,
+    NSPasteboardTypeRTF, NSPasteboardTypeString, NSPasteboardTypeTIFF,
 };
 use objc2_foundation::{NSData, NSDictionary, NSString};
 
@@ -17,16 +17,8 @@ const MAX_FORMATTING_BYTES: usize = 300_000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Content {
-    Text {
-        plain: String,
-        rtf: Option<String>,
-        html: Option<String>,
-    },
-    Image {
-        png: Vec<u8>,
-        width: u32,
-        height: u32,
-    },
+    Text { plain: String, rtf: Option<String>, html: Option<String> },
+    Image { png: Vec<u8>, width: u32, height: u32 },
 }
 
 pub fn change_count() -> isize {
@@ -53,14 +45,8 @@ pub fn read() -> Option<Content> {
     let image_bytes = read_bytes(&pasteboard, unsafe { NSPasteboardTypePNG })
         .or_else(|| read_bytes(&pasteboard, unsafe { NSPasteboardTypeTIFF }))?;
     let bitmap = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(&image_bytes))?;
-    let png = unsafe {
-        bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new())
-    }?;
-    Some(Content::Image {
-        png: png.to_vec(),
-        width: bitmap.pixelsWide() as u32,
-        height: bitmap.pixelsHigh() as u32,
-    })
+    let png = unsafe { bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
+    Some(Content::Image { png: png.to_vec(), width: bitmap.pixelsWide() as u32, height: bitmap.pixelsHigh() as u32 })
 }
 
 pub fn read_text() -> Option<String> {
@@ -78,7 +64,8 @@ pub fn write(content: &Content, plain_only: bool) -> bool {
             let wrote = pasteboard.setString_forType(&NSString::from_str(plain), unsafe { NSPasteboardTypeString });
             if !plain_only {
                 if let Some(rtf) = rtf {
-                    pasteboard.setData_forType(Some(&NSData::with_bytes(rtf.as_bytes())), unsafe { NSPasteboardTypeRTF });
+                    pasteboard
+                        .setData_forType(Some(&NSData::with_bytes(rtf.as_bytes())), unsafe { NSPasteboardTypeRTF });
                 }
                 if let Some(html) = html {
                     pasteboard.setString_forType(&NSString::from_str(html), unsafe { NSPasteboardTypeHTML });
@@ -89,7 +76,8 @@ pub fn write(content: &Content, plain_only: bool) -> bool {
         Content::Image { png, .. } => {
             let data = NSData::with_bytes(png);
             let wrote = pasteboard.setData_forType(Some(&data), unsafe { NSPasteboardTypePNG });
-            if let Some(tiff) = NSBitmapImageRep::imageRepWithData(&data).and_then(|bitmap| bitmap.TIFFRepresentation()) {
+            if let Some(tiff) = NSBitmapImageRep::imageRepWithData(&data).and_then(|bitmap| bitmap.TIFFRepresentation())
+            {
                 pasteboard.setData_forType(Some(&tiff), unsafe { NSPasteboardTypeTIFF });
             }
             wrote
@@ -98,11 +86,7 @@ pub fn write(content: &Content, plain_only: bool) -> bool {
 }
 
 fn is_private(pasteboard: &NSPasteboard) -> bool {
-    pasteboard.types().is_some_and(|types| {
-        types
-            .iter()
-            .any(|kind| PRIVATE_TYPES.contains(&kind.to_string().as_str()))
-    })
+    pasteboard.types().is_some_and(|types| types.iter().any(|kind| PRIVATE_TYPES.contains(&kind.to_string().as_str())))
 }
 
 fn read_bytes(pasteboard: &NSPasteboard, kind: &NSPasteboardType) -> Option<Vec<u8>> {

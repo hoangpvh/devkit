@@ -44,10 +44,7 @@ fn parse_voices(listing: &str) -> Vec<Voice> {
         .filter_map(|line| {
             let (description, _sample) = line.split_once('#')?;
             let (name, locale) = description.trim_end().rsplit_once(char::is_whitespace)?;
-            Some(Voice {
-                name: name.trim().to_owned(),
-                locale: locale.to_owned(),
-            })
+            Some(Voice { name: name.trim().to_owned(), locale: locale.to_owned() })
         })
         .collect()
 }
@@ -58,10 +55,7 @@ fn language_of(locale: &str) -> &str {
 
 fn voice_for(language: &str, voices: &[Voice]) -> Option<String> {
     let language = language_of(language).to_lowercase();
-    let preferred = PREFERRED_VOICES
-        .iter()
-        .find(|(code, _)| *code == language)
-        .map_or(&[][..], |(_, names)| *names);
+    let preferred = PREFERRED_VOICES.iter().find(|(code, _)| *code == language).map_or(&[][..], |(_, names)| *names);
     preferred
         .iter()
         .find(|name| voices.iter().any(|voice| voice.name == **name))

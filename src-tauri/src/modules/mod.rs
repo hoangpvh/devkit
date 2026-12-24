@@ -1,11 +1,11 @@
 mod apps;
 pub mod awake;
 pub mod clipboard;
+pub mod keylock;
 mod paste;
 mod pasteboard;
-pub mod selection;
-pub mod keylock;
 pub mod ports;
+pub mod selection;
 pub mod speech;
 pub mod storage;
 pub mod system;

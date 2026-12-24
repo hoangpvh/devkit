@@ -1,6 +1,6 @@
 use std::ptr::NonNull;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -149,10 +149,8 @@ fn held_modifiers(flags: NSEventModifierFlags) -> NSEventModifierFlags {
 
 fn selects_text(key_code: u16, characters: Option<&str>, flags: NSEventModifierFlags) -> bool {
     let held = held_modifiers(flags);
-    let moves_cursor = matches!(
-        key_code,
-        HOME_KEY | PAGE_UP_KEY | END_KEY | PAGE_DOWN_KEY | LEFT_KEY | RIGHT_KEY | DOWN_KEY | UP_KEY
-    );
+    let moves_cursor =
+        matches!(key_code, HOME_KEY | PAGE_UP_KEY | END_KEY | PAGE_DOWN_KEY | LEFT_KEY | RIGHT_KEY | DOWN_KEY | UP_KEY);
     let selects_all = held == NSEventModifierFlags::Command
         && characters.is_some_and(|characters| characters.eq_ignore_ascii_case("a"));
     selects_all || (moves_cursor && held.contains(NSEventModifierFlags::Shift))
@@ -273,15 +271,9 @@ mod tests {
     #[test]
     fn only_a_lone_shift_counts_as_a_tap() {
         assert_eq!(ShiftTap::classify(NSEventModifierFlags::Shift), ShiftTap::Pressed);
-        assert_eq!(
-            ShiftTap::classify(NSEventModifierFlags::Shift | NSEventModifierFlags::CapsLock),
-            ShiftTap::Pressed
-        );
+        assert_eq!(ShiftTap::classify(NSEventModifierFlags::Shift | NSEventModifierFlags::CapsLock), ShiftTap::Pressed);
         assert_eq!(ShiftTap::classify(NSEventModifierFlags::empty()), ShiftTap::Released);
-        assert_eq!(
-            ShiftTap::classify(NSEventModifierFlags::Shift | NSEventModifierFlags::Command),
-            ShiftTap::Other
-        );
+        assert_eq!(ShiftTap::classify(NSEventModifierFlags::Shift | NSEventModifierFlags::Command), ShiftTap::Other);
     }
 
     #[test]

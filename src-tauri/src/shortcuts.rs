@@ -42,10 +42,7 @@ pub struct Binding {
 }
 
 fn default_bindings() -> BTreeMap<Action, String> {
-    DEFAULT_BINDINGS
-        .iter()
-        .map(|(action, accelerator)| (*action, accelerator.to_string()))
-        .collect()
+    DEFAULT_BINDINGS.iter().map(|(action, accelerator)| (*action, accelerator.to_string())).collect()
 }
 
 fn parse(accelerator: &str) -> Option<Shortcut> {
@@ -128,9 +125,8 @@ pub fn shortcuts_set(
     let shortcut = parse(&accelerator).ok_or("Phím tắt không hợp lệ")?;
     let previous = {
         let bindings = state.bindings.lock().unwrap();
-        let taken_by_other = bindings
-            .iter()
-            .any(|(other, existing)| *other != action && parse(existing) == Some(shortcut));
+        let taken_by_other =
+            bindings.iter().any(|(other, existing)| *other != action && parse(existing) == Some(shortcut));
         if taken_by_other {
             return Err("Phím này đang dùng cho chức năng khác của DevKit".into());
         }

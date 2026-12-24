@@ -18,9 +18,7 @@ pub struct PopoverState {
 }
 
 pub fn mark_tray_located(app: &AppHandle) {
-    app.state::<PopoverState>()
-        .tray_located
-        .store(true, Ordering::Relaxed);
+    app.state::<PopoverState>().tray_located.store(true, Ordering::Relaxed);
 }
 
 pub fn toggle(app: &AppHandle) {
@@ -41,15 +39,8 @@ pub fn open(app: &AppHandle) {
     let Some(window) = app.get_webview_window(MAIN_WINDOW) else {
         return;
     };
-    let tray_located = app
-        .state::<PopoverState>()
-        .tray_located
-        .load(Ordering::Relaxed);
-    let position = if tray_located {
-        Position::TrayCenter
-    } else {
-        Position::TopRight
-    };
+    let tray_located = app.state::<PopoverState>().tray_located.load(Ordering::Relaxed);
+    let position = if tray_located { Position::TrayCenter } else { Position::TopRight };
     let _ = window.move_window(position);
     crate::panel::present(app, &window);
 }

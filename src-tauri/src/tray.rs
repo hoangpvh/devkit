@@ -1,7 +1,7 @@
+use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use std::sync::Mutex;
 
 use tauri::{AppHandle, Manager};
 
@@ -47,7 +47,6 @@ pub fn set_title_part(app: &AppHandle, slot: TitleSlot, text: Option<String>) {
     }
 }
 
-
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     app.manage(Mutex::new(TrayTitle::default()));
     let open = MenuItem::with_id(app, OPEN_ITEM, "Mở DevKit", true, None::<&str>)?;
@@ -68,12 +67,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             let app = tray.app_handle();
             tauri_plugin_positioner::on_tray_event(app, &event);
             popover::mark_tray_located(app);
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
                 popover::toggle(app);
             }
         })

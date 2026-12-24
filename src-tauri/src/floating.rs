@@ -10,8 +10,7 @@ const PICKER_SHOWN_EVENT: &str = "picker://shown";
 const PANEL_GAP: NSSize = NSSize::new(0.0, 6.0);
 
 pub fn is_visible(app: &AppHandle, label: &str) -> bool {
-    app.get_webview_window(label)
-        .is_some_and(|window| window.is_visible().unwrap_or(false))
+    app.get_webview_window(label).is_some_and(|window| window.is_visible().unwrap_or(false))
 }
 
 pub fn toggle_picker(app: &AppHandle) {
