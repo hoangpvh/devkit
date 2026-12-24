@@ -132,7 +132,7 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ Q3. Mất mạng thì app nói rõ và phần còn lại vẫn chạy. *Bản thử bị chặn mạng: dịch báo lỗi sau nửa giây, giữ chữ đã gõ và có nút thử lại; kiểm tra bản mới báo lỗi; bốn module kia không lỗi*
 - ✅ Q4. Gỡ cài đặt sạch từ trong app. *Bản thử: app, mục mở cùng máy và 6 thư mục trong `~/Library` đều mất, tiến trình thoát*
 - ✅ Q5. Icon, cửa sổ, lời văn và trang tải về cùng một kiểu. *Đã xem ảnh và sửa. Hoàng chưa duyệt*
-- ⬜ Q6. README, ảnh và kho mã sẵn sàng cho nhà tuyển dụng. *Kho công khai, có giấy phép và CI. Link tải chỉ chạy sau khi đăng bản 1.0*
+- ✅ Q6. README, ảnh và kho mã sẵn sàng cho nhà tuyển dụng. *Kho công khai, giấy phép MIT, CI xanh, mọi link trong README và trang tải về đều chạy*
 
 **Mã nguồn**
 - ✅ P1. Kho Git không chứa bí mật, dữ liệu cá nhân hay phần mềm của người khác. *Quét mọi commit tìm đường dẫn cá nhân, email, khoá; `installers/` bị loại*
@@ -161,9 +161,9 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ D5. Giấy phép, tên sản phẩm đã chốt. *MIT, DevKit*
 
 **Phát hành**
-- ⏸ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit
-- ⏸ R2. Từng module đã thử trên bản tải về đó
-- ⏸ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp
+- ⬜ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit. *Bản 1.0.0 đăng ngày 24/12/2026. File tải về đúng mã băm, chữ ký app và chữ ký cập nhật hợp lệ. Còn mở: cài trên máy sạch*
+- ⬜ R2. Từng module đã thử trên bản tải về đó. *Bản 1.0.0 mở được và giữ nguyên dữ liệu mẫu của 0.1.0. Còn mở: danh sách thử tay bên dưới*
+- ⬜ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp. *Cần đăng 1.0.1*
 
 ### Còn phải thử tay
 
