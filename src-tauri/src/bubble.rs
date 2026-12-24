@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::ptr::NonNull;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -5,14 +6,16 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use block2::RcBlock;
+use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
 use objc2_app_kit::{NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSRunningApplication};
 use objc2_foundation::NSSize;
 use tauri::{AppHandle, Manager, PhysicalPosition};
 
-use crate::floating;
 use crate::modules::selection::{self, AxSelection};
 use crate::modules::translate::{self, PendingTranslation};
 use crate::panel::{self, Anchor};
+use crate::{floating, permissions, preferences};
 
 pub const BUBBLE_WINDOW: &str = "bubble";
 const DRAG_THRESHOLD_PX: f64 = 6.0;
@@ -52,6 +55,10 @@ struct Offer {
     anchor: Anchor,
 }
 
+thread_local! {
+    static MONITOR: RefCell<Option<Retained<AnyObject>>> = const { RefCell::new(None) };
+}
+
 pub struct BubbleState {
     generation: AtomicU64,
     mouse_down_at: Mutex<Option<PhysicalPosition<f64>>>,
@@ -68,10 +75,35 @@ pub fn start(app: &AppHandle) {
         shift_pressed_at: Mutex::new(None),
         selecting_with_keyboard: AtomicBool::new(false),
     });
-    let handler_app = app.clone();
+    sync(app);
+}
+
+/// Listens to other apps only while the user wants the translate icon.
+pub fn sync(app: &AppHandle) {
+    let wanted = preferences::current(app).watches_selection();
+    let app = app.clone();
+    let _ = app.clone().run_on_main_thread(move || {
+        MONITOR.with_borrow_mut(|monitor| match (wanted, monitor.is_some()) {
+            (true, false) => *monitor = install_monitor(&app),
+            (false, true) => {
+                remove_monitor(monitor.take());
+                hide(&app);
+            }
+            _ => {}
+        });
+    });
+}
+
+pub fn reinstall(app: &AppHandle) {
+    let _ = app.run_on_main_thread(|| MONITOR.with_borrow_mut(|monitor| remove_monitor(monitor.take())));
+    sync(app);
+}
+
+fn install_monitor(app: &AppHandle) -> Option<Retained<AnyObject>> {
+    let app = app.clone();
     let handler = RcBlock::new(move |event: NonNull<NSEvent>| {
         let event = unsafe { event.as_ref() };
-        on_global_event(&handler_app, event);
+        on_global_event(&app, event);
     });
     let mask = NSEventMask::LeftMouseDown
         | NSEventMask::LeftMouseUp
@@ -79,10 +111,13 @@ pub fn start(app: &AppHandle) {
         | NSEventMask::KeyDown
         | NSEventMask::FlagsChanged
         | NSEventMask::ScrollWheel;
-    let monitor = NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &handler);
-    // The monitor must live for the whole app run; dropping it would remove it.
-    std::mem::forget(monitor);
-    std::mem::forget(handler);
+    NSEvent::addGlobalMonitorForEventsMatchingMask_handler(mask, &handler)
+}
+
+fn remove_monitor(monitor: Option<Retained<AnyObject>>) {
+    if let Some(monitor) = monitor {
+        unsafe { NSEvent::removeMonitor(&monitor) };
+    }
 }
 
 fn on_global_event(app: &AppHandle, event: &NSEvent) {
@@ -223,10 +258,10 @@ fn show(app: &AppHandle, anchor: Anchor) {
 
 fn hide(app: &AppHandle) {
     app.state::<BubbleState>().generation.fetch_add(1, Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window(BUBBLE_WINDOW) {
-        if window.is_visible().unwrap_or(false) {
-            let _ = window.hide();
-        }
+    if let Some(window) = app.get_webview_window(BUBBLE_WINDOW)
+        && window.is_visible().unwrap_or(false)
+    {
+        let _ = window.hide();
     }
 }
 
@@ -245,7 +280,7 @@ fn activate(app: &AppHandle) {
     thread::spawn(move || {
         let pending = match captured {
             Captured::Known(text) => PendingTranslation::of(Some(text)),
-            Captured::NeedsCopy if !selection::has_permission() => PendingTranslation::needs_permission(),
+            Captured::NeedsCopy if !permissions::accessibility_granted() => PendingTranslation::needs_permission(),
             Captured::NeedsCopy => {
                 floating::hand_focus_back(&app);
                 wait_until_devkit_inactive();

@@ -7,7 +7,9 @@ use tauri::plugin::TauriPlugin;
 use tauri::{AppHandle, Manager, State, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
+use crate::error::{AppError, AppResult, ErrorCode};
 use crate::modules::storage;
+use crate::preferences::{self, ModuleId, Preferences};
 use crate::{floating, popover};
 
 const STORE_FILE: &str = "shortcuts.json";
@@ -18,6 +20,16 @@ pub enum Action {
     TogglePopover,
     ClipboardPicker,
     TranslateClipboard,
+}
+
+impl Action {
+    fn is_available(self, preferences: &Preferences) -> bool {
+        match self {
+            Self::TogglePopover => true,
+            Self::ClipboardPicker => preferences.is_enabled(ModuleId::Clipboard),
+            Self::TranslateClipboard => preferences.is_enabled(ModuleId::Translate),
+        }
+    }
 }
 
 const DEFAULT_BINDINGS: [(Action, &str); 3] = [
@@ -39,6 +51,7 @@ pub struct Binding {
     action: Action,
     accelerator: String,
     registered: bool,
+    available: bool,
 }
 
 fn default_bindings() -> BTreeMap<Action, String> {
@@ -80,18 +93,29 @@ pub fn start(app: &AppHandle) {
     register_all(app);
 }
 
+/// Frees the shortcuts of disabled modules so other apps can use them.
+pub fn sync(app: &AppHandle) {
+    let _ = app.global_shortcut().unregister_all();
+    register_all(app);
+}
+
 fn register_all(app: &AppHandle) {
+    let preferences = preferences::current(app);
     let state = app.state::<ShortcutsState>();
-    for accelerator in state.bindings.lock().unwrap().values() {
-        if let Some(shortcut) = parse(accelerator) {
-            if let Err(error) = app.global_shortcut().register(shortcut) {
-                eprintln!("DevKit: cannot register {accelerator} ({error})");
-            }
+    for (action, accelerator) in state.bindings.lock().unwrap().iter() {
+        if !action.is_available(&preferences) {
+            continue;
+        }
+        if let Some(shortcut) = parse(accelerator)
+            && let Err(error) = app.global_shortcut().register(shortcut)
+        {
+            eprintln!("DevKit: cannot register {accelerator} ({error})");
         }
     }
 }
 
 fn describe(app: &AppHandle, state: &ShortcutsState) -> Vec<Binding> {
+    let preferences = preferences::current(app);
     state
         .bindings
         .lock()
@@ -100,14 +124,15 @@ fn describe(app: &AppHandle, state: &ShortcutsState) -> Vec<Binding> {
         .map(|(action, accelerator)| Binding {
             action: *action,
             accelerator: accelerator.clone(),
+            available: action.is_available(&preferences),
             registered: parse(accelerator).is_some_and(|shortcut| app.global_shortcut().is_registered(shortcut)),
         })
         .collect()
 }
 
-fn persist(app: &AppHandle, state: &ShortcutsState) {
+fn persist(app: &AppHandle, state: &ShortcutsState) -> AppResult<()> {
     let bindings = state.bindings.lock().unwrap().clone();
-    storage::save(app, STORE_FILE, &StoredBindings(bindings));
+    storage::save(app, STORE_FILE, &StoredBindings(bindings))
 }
 
 #[tauri::command]
@@ -121,14 +146,14 @@ pub fn shortcuts_set(
     accelerator: String,
     app: AppHandle,
     state: State<ShortcutsState>,
-) -> Result<Vec<Binding>, String> {
-    let shortcut = parse(&accelerator).ok_or("Phím tắt không hợp lệ")?;
+) -> AppResult<Vec<Binding>> {
+    let shortcut = parse(&accelerator).ok_or(ErrorCode::ShortcutInvalid)?;
     let previous = {
         let bindings = state.bindings.lock().unwrap();
         let taken_by_other =
             bindings.iter().any(|(other, existing)| *other != action && parse(existing) == Some(shortcut));
         if taken_by_other {
-            return Err("Phím này đang dùng cho chức năng khác của DevKit".into());
+            return Err(ErrorCode::ShortcutTaken.into());
         }
         bindings.get(&action).cloned()
     };
@@ -141,20 +166,19 @@ pub fn shortcuts_set(
         if let Some(old) = previous.as_deref().and_then(parse) {
             let _ = global.register(old);
         }
-        return Err(format!("Không đăng ký được phím này, có thể app khác đang dùng ({error})"));
+        return Err(AppError::with_detail(ErrorCode::ShortcutUnavailable, error));
     }
     state.bindings.lock().unwrap().insert(action, accelerator);
-    persist(&app, &state);
+    persist(&app, &state)?;
     Ok(describe(&app, &state))
 }
 
 #[tauri::command]
-pub fn shortcuts_reset(app: AppHandle, state: State<ShortcutsState>) -> Vec<Binding> {
-    let _ = app.global_shortcut().unregister_all();
+pub fn shortcuts_reset(app: AppHandle, state: State<ShortcutsState>) -> AppResult<Vec<Binding>> {
     *state.bindings.lock().unwrap() = default_bindings();
-    persist(&app, &state);
-    register_all(&app);
-    describe(&app, &state)
+    sync(&app);
+    persist(&app, &state)?;
+    Ok(describe(&app, &state))
 }
 
 #[tauri::command]

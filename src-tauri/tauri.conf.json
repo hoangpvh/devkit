@@ -55,7 +55,7 @@
       },
       {
         "label": "translator",
-        "title": "DevKit Dịch",
+        "title": "DevKit Translate",
         "url": "index.html",
         "width": 360,
         "height": 180,
@@ -95,7 +95,7 @@
       },
       {
         "label": "keylock",
-        "title": "DevKit Khoá bàn phím",
+        "title": "DevKit Keyboard Lock",
         "url": "index.html",
         "width": 340,
         "height": 230,
@@ -117,12 +117,29 @@
       }
     ],
     "security": {
-      "csp": null,
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self'",
+        "img-src": "'self' asset: http://asset.localhost",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "frame-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'"
+      },
       "assetProtocol": {
         "enable": true,
         "scope": [
           "$APPDATA/images/*"
         ]
+      },
+      "devCsp": {
+        "default-src": "'self'",
+        "script-src": "'self' 'unsafe-inline'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' asset: http://asset.localhost",
+        "connect-src": "ipc: http://ipc.localhost ws://localhost:1420 http://localhost:1420"
       }
     }
   },
@@ -137,12 +154,21 @@
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
-      "icons/icon.icns",
-      "icons/icon.ico"
+      "icons/icon.icns"
     ],
     "macOS": {
       "signingIdentity": "DevKit Local",
-      "hardenedRuntime": false
+      "hardenedRuntime": true,
+      "minimumSystemVersion": "13.0"
+    },
+    "createUpdaterArtifacts": false,
+    "shortDescription": "Developer toolkit for the macOS menu bar"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": [],
+      "requireSignedVersion": true
     }
   }
 }

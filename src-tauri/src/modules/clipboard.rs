@@ -3,7 +3,6 @@ use std::fs;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -13,16 +12,28 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use super::apps::{self, AppInfo};
 use super::pasteboard::{self, Content};
 use super::{paste, storage};
-use crate::floating;
+use crate::error::{AppResult, ErrorCode};
+use crate::{floating, permissions, preferences};
 
 const STORE_FILE: &str = "clipboard.json";
 const SETTINGS_FILE: &str = "clipboard-settings.json";
 const IMAGES_DIR: &str = "images";
 const CHANGED_EVENT: &str = "clipboard://changed";
+const SAVE_FAILED_EVENT: &str = "clipboard://save-failed";
 const POLL_INTERVAL: Duration = Duration::from_millis(500);
 const MAX_UNPINNED_ITEMS: usize = 200;
 const MAX_ITEM_CHARS: usize = 50_000;
 const MAX_PREVIEW_CHARS: usize = 3_000;
+const MAX_IMAGE_BYTES: usize = 20_000_000;
+const MAX_TOTAL_IMAGE_BYTES: u64 = 300_000_000;
+const PASSWORD_MANAGERS: [(&str, &str); 6] = [
+    ("1Password", "com.1password.1password"),
+    ("Bitwarden", "com.bitwarden.desktop"),
+    ("KeePassXC", "org.keepassxc.keepassxc"),
+    ("Keychain Access", "com.apple.keychainaccess"),
+    ("Passwords", "com.apple.Passwords"),
+    ("Proton Pass", "me.proton.pass.electron"),
+];
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -31,6 +42,8 @@ pub struct ClipImage {
     width: u32,
     height: u32,
     hash: String,
+    #[serde(default)]
+    bytes: u64,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -67,6 +80,10 @@ impl ClipItem {
             (None, None) => self.text == captured.text,
             _ => false,
         }
+    }
+
+    fn image_bytes(&self) -> u64 {
+        self.image.as_ref().map_or(0, |image| image.bytes)
     }
 
     fn to_content(&self) -> Option<Content> {
@@ -107,19 +124,31 @@ impl History {
             copied_at: now,
         };
         self.items.insert(0, item);
-        self.drop_oldest_unpinned();
+        self.drop_oldest_unpinned(MAX_TOTAL_IMAGE_BYTES);
         true
     }
 
-    fn drop_oldest_unpinned(&mut self) {
+    fn drop_oldest_unpinned(&mut self, image_budget: u64) {
         let mut unpinned_seen = 0;
+        let mut image_bytes = self.pinned_image_bytes();
         self.items.retain(|item| {
             if item.pinned {
                 return true;
             }
             unpinned_seen += 1;
-            unpinned_seen <= MAX_UNPINNED_ITEMS
+            image_bytes += item.image_bytes();
+            unpinned_seen <= MAX_UNPINNED_ITEMS && (item.image.is_none() || image_bytes <= image_budget)
         });
+    }
+
+    fn pinned_image_bytes(&self) -> u64 {
+        self.items.iter().filter(|item| item.pinned).map(ClipItem::image_bytes).sum()
+    }
+
+    fn measure_images_saved_by_0_1(&mut self) {
+        for image in self.items.iter_mut().filter_map(|item| item.image.as_mut()).filter(|image| image.bytes == 0) {
+            image.bytes = fs::metadata(&image.path).map_or(0, |file| file.len());
+        }
     }
 
     fn find(&self, id: u64) -> Option<&ClipItem> {
@@ -145,10 +174,29 @@ impl History {
     }
 }
 
-#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct ClipboardSettings {
     ignored_apps: Vec<AppInfo>,
+}
+
+impl Default for ClipboardSettings {
+    fn default() -> Self {
+        let ignored_apps = PASSWORD_MANAGERS
+            .iter()
+            .map(|(name, bundle_id)| AppInfo { name: name.to_string(), bundle_id: bundle_id.to_string() })
+            .collect();
+        Self { ignored_apps }
+    }
+}
+
+impl ClipboardSettings {
+    fn ignores_any(&self, sources: [Option<&AppInfo>; 2]) -> bool {
+        sources
+            .into_iter()
+            .flatten()
+            .any(|source| self.ignored_apps.iter().any(|ignored| ignored.bundle_id == source.bundle_id))
+    }
 }
 
 #[derive(Serialize)]
@@ -180,7 +228,6 @@ impl From<&ClipItem> for ClipSummary {
 pub struct ClipboardState {
     history: Mutex<History>,
     settings: Mutex<ClipboardSettings>,
-    recording: AtomicBool,
     suppressed_until: Mutex<Option<Instant>>,
     images_dir: Option<PathBuf>,
 }
@@ -195,10 +242,11 @@ fn is_suppressed(state: &ClipboardState) -> bool {
 }
 
 pub fn start(app: &AppHandle) {
+    let mut history: History = storage::load(app, STORE_FILE);
+    history.measure_images_saved_by_0_1();
     app.manage(ClipboardState {
-        history: Mutex::new(storage::load(app, STORE_FILE)),
+        history: Mutex::new(history),
         settings: Mutex::new(storage::load(app, SETTINGS_FILE)),
-        recording: AtomicBool::new(true),
         suppressed_until: Mutex::new(None),
         images_dir: storage::data_dir(app, IMAGES_DIR),
     });
@@ -208,19 +256,22 @@ pub fn start(app: &AppHandle) {
 
 fn watch_pasteboard(app: AppHandle) {
     let mut last_change = pasteboard::change_count();
+    let mut previous_source = apps::frontmost();
     loop {
         thread::sleep(POLL_INTERVAL);
+        let source = apps::frontmost();
+        // The copy may have happened just before the user switched apps, so both sides of the switch count.
+        let sources = [source.clone(), std::mem::replace(&mut previous_source, source.clone())];
         let change = pasteboard::change_count();
         if change == last_change {
             continue;
         }
         last_change = change;
         let state = app.state::<ClipboardState>();
-        if !state.recording.load(Ordering::Relaxed) || is_suppressed(&state) {
+        if !preferences::current(&app).records_clipboard() || is_suppressed(&state) {
             continue;
         }
-        let source = apps::frontmost();
-        if source.as_ref().is_some_and(|source| is_ignored(&state, source)) {
+        if state.settings.lock().unwrap().ignores_any(sources.each_ref().map(Option::as_ref)) {
             continue;
         }
         let Some(captured) = pasteboard::read().and_then(|content| capture(&state, content, source)) else {
@@ -231,10 +282,6 @@ fn watch_pasteboard(app: AppHandle) {
             persist_and_notify(&app, &state);
         }
     }
-}
-
-fn is_ignored(state: &ClipboardState, source: &AppInfo) -> bool {
-    state.settings.lock().unwrap().ignored_apps.iter().any(|ignored| ignored.bundle_id == source.bundle_id)
 }
 
 fn capture(state: &ClipboardState, content: Content, source: Option<AppInfo>) -> Option<Captured> {
@@ -249,14 +296,17 @@ fn capture(state: &ClipboardState, content: Content, source: Option<AppInfo>) ->
 }
 
 fn save_image(dir: &Path, png: &[u8], width: u32, height: u32) -> Option<ClipImage> {
+    if png.len() > MAX_IMAGE_BYTES {
+        return None;
+    }
     let mut hasher = DefaultHasher::new();
     png.hash(&mut hasher);
     let hash = format!("{:016x}", hasher.finish());
     let path = dir.join(format!("{hash}.png"));
     if !path.exists() {
-        fs::write(&path, png).ok()?;
+        storage::write_private(&path, png).ok()?;
     }
-    Some(ClipImage { path: path.display().to_string(), width, height, hash })
+    Some(ClipImage { path: path.display().to_string(), width, height, hash, bytes: png.len() as u64 })
 }
 
 fn remove_orphan_images(state: &ClipboardState) {
@@ -277,7 +327,9 @@ fn remove_orphan_images(state: &ClipboardState) {
 }
 
 fn persist_and_notify(app: &AppHandle, state: &ClipboardState) {
-    storage::save(app, STORE_FILE, &*state.history.lock().unwrap());
+    if let Err(error) = storage::save(app, STORE_FILE, &*state.history.lock().unwrap()) {
+        let _ = app.emit(SAVE_FAILED_EVENT, error);
+    }
     remove_orphan_images(state);
     let _ = app.emit(CHANGED_EVENT, ());
 }
@@ -286,10 +338,10 @@ fn now_millis() -> i64 {
     chrono::Utc::now().timestamp_millis()
 }
 
-fn write_item(state: &ClipboardState, id: u64, plain_only: bool) -> Result<(), String> {
+fn write_item(state: &ClipboardState, id: u64, plain_only: bool) -> AppResult<()> {
     let content =
-        state.history.lock().unwrap().find(id).and_then(ClipItem::to_content).ok_or("Mục này không còn nữa")?;
-    if pasteboard::write(&content, plain_only) { Ok(()) } else { Err("Không ghi được vào clipboard".into()) }
+        state.history.lock().unwrap().find(id).and_then(ClipItem::to_content).ok_or(ErrorCode::ClipMissing)?;
+    if pasteboard::write(&content, plain_only) { Ok(()) } else { Err(ErrorCode::ClipboardWrite.into()) }
 }
 
 #[tauri::command]
@@ -298,7 +350,7 @@ pub fn clipboard_history(state: State<ClipboardState>) -> Vec<ClipSummary> {
 }
 
 #[tauri::command]
-pub fn clipboard_copy(id: u64, state: State<ClipboardState>) -> Result<(), String> {
+pub fn clipboard_copy(id: u64, state: State<ClipboardState>) -> AppResult<()> {
     write_item(&state, id, false)
 }
 
@@ -314,7 +366,7 @@ pub fn clipboard_paste(
     plain_text: bool,
     app: AppHandle,
     state: State<ClipboardState>,
-) -> Result<PasteOutcome, String> {
+) -> AppResult<PasteOutcome> {
     write_item(&state, id, plain_text)?;
     for label in ["main", floating::PICKER_WINDOW] {
         if let Some(window) = app.get_webview_window(label) {
@@ -322,21 +374,11 @@ pub fn clipboard_paste(
         }
     }
     floating::hand_focus_back(&app);
-    let pasted = paste::can_paste();
+    let pasted = permissions::accessibility_granted();
     if pasted {
         paste::paste_into_frontmost_app_soon();
     }
     Ok(PasteOutcome { pasted })
-}
-
-#[tauri::command]
-pub fn clipboard_can_paste() -> bool {
-    paste::can_paste()
-}
-
-#[tauri::command]
-pub fn clipboard_request_paste_permission() -> bool {
-    paste::request_permission()
 }
 
 #[tauri::command]
@@ -358,8 +400,9 @@ pub fn clipboard_clear(app: AppHandle, state: State<ClipboardState>) {
 }
 
 #[tauri::command]
-pub fn clipboard_set_recording(enabled: bool, state: State<ClipboardState>) {
-    state.recording.store(enabled, Ordering::Relaxed);
+pub fn clipboard_erase_all(app: AppHandle, state: State<ClipboardState>) {
+    state.history.lock().unwrap().items.clear();
+    persist_and_notify(&app, &state);
 }
 
 #[tauri::command]
@@ -368,8 +411,9 @@ pub fn clipboard_settings(state: State<ClipboardState>) -> ClipboardSettings {
 }
 
 #[tauri::command]
-pub fn clipboard_running_apps() -> Vec<AppInfo> {
-    apps::running_regular_apps().into_iter().filter(|app| app.bundle_id != "com.phamhoang.devkit").collect()
+pub fn clipboard_running_apps(app: AppHandle) -> Vec<AppInfo> {
+    let own_id = &app.config().identifier;
+    apps::running_regular_apps().into_iter().filter(|running| running.bundle_id != *own_id).collect()
 }
 
 #[tauri::command]
@@ -379,15 +423,15 @@ pub fn clipboard_set_ignored(
     ignored: bool,
     app: AppHandle,
     state: State<ClipboardState>,
-) -> ClipboardSettings {
+) -> AppResult<ClipboardSettings> {
     let mut settings = state.settings.lock().unwrap();
     settings.ignored_apps.retain(|existing| existing.bundle_id != bundle_id);
     if ignored {
         settings.ignored_apps.push(AppInfo { name, bundle_id });
         settings.ignored_apps.sort();
     }
-    storage::save(&app, SETTINGS_FILE, &*settings);
-    settings.clone()
+    storage::save(&app, SETTINGS_FILE, &*settings)?;
+    Ok(settings.clone())
 }
 
 #[cfg(test)]
@@ -400,7 +444,13 @@ mod tests {
 
     fn image(hash: &str) -> Captured {
         Captured {
-            image: Some(ClipImage { path: format!("/tmp/{hash}.png"), width: 10, height: 10, hash: hash.into() }),
+            image: Some(ClipImage {
+                path: format!("/tmp/{hash}.png"),
+                width: 10,
+                height: 10,
+                hash: hash.into(),
+                bytes: 10,
+            }),
             ..Captured::default()
         }
     }
@@ -460,6 +510,41 @@ mod tests {
 
         assert_eq!(history.items.len(), MAX_UNPINNED_ITEMS + 1);
         assert!(history.items.iter().any(|item| item.text == "keep me"));
+    }
+
+    #[test]
+    fn drops_the_oldest_images_once_they_outgrow_their_budget() {
+        let mut history = History::default();
+        history.record(image("pinned"), 0);
+        history.toggle_pin(1);
+        for (n, hash) in ["old", "middle", "new"].into_iter().enumerate() {
+            history.record(image(hash), n as i64 + 1);
+        }
+        history.record(text("words"), 9);
+        history.drop_oldest_unpinned(30);
+
+        assert_eq!(history.referenced_images(), ["/tmp/new.png", "/tmp/middle.png", "/tmp/pinned.png"]);
+        assert!(history.items.iter().any(|item| item.text == "words"));
+    }
+
+    #[test]
+    fn refuses_images_over_the_size_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(save_image(dir.path(), &vec![0; MAX_IMAGE_BYTES + 1], 1, 1).is_none());
+        assert_eq!(save_image(dir.path(), &[1, 2, 3], 1, 1).unwrap().bytes, 3);
+        assert_eq!(fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn ignores_password_managers_even_right_after_switching_away() {
+        let settings = ClipboardSettings::default();
+        let vault = AppInfo { name: "Bitwarden".into(), bundle_id: "com.bitwarden.desktop".into() };
+        let editor = AppInfo { name: "TextEdit".into(), bundle_id: "com.apple.TextEdit".into() };
+
+        assert!(settings.ignores_any([Some(&vault), Some(&vault)]));
+        assert!(settings.ignores_any([Some(&editor), Some(&vault)]));
+        assert!(!settings.ignores_any([Some(&editor), Some(&editor)]));
+        assert!(!settings.ignores_any([None, None]));
     }
 
     #[test]

@@ -5,6 +5,8 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::error::{AppError, AppResult, ErrorCode};
+
 const SAY: &str = "/usr/bin/say";
 const FINISHED_EVENT: &str = "speech://finished";
 const EXIT_POLL: Duration = Duration::from_millis(100);
@@ -95,7 +97,7 @@ fn notify_when_finished(app: AppHandle, pid: u32) {
 }
 
 #[tauri::command]
-pub fn speech_speak(app: AppHandle, state: State<SpeechState>, text: String, language: String) -> Result<(), String> {
+pub fn speech_speak(app: AppHandle, state: State<SpeechState>, text: String, language: String) -> AppResult<()> {
     stop_current(&state);
     let mut command = Command::new(SAY);
     if let Some(voice) = voice_for(&language, installed_voices()) {
@@ -108,7 +110,7 @@ pub fn speech_speak(app: AppHandle, state: State<SpeechState>, text: String, lan
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|error| format!("Không đọc được: {error}"))?;
+        .map_err(|error| AppError::with_detail(ErrorCode::SpeechFailed, error))?;
     let pid = child.id();
     *state.current.lock().unwrap() = Some(child);
     notify_when_finished(app, pid);

@@ -1,18 +1,13 @@
 [package]
 name = "devkit"
 version = "0.1.0"
-description = "Bộ công cụ dev trên thanh menu"
+description = "Developer toolkit for the macOS menu bar"
 authors = []
 edition = "2024"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
 name = "devkit_lib"
-crate-type = ["staticlib", "cdylib", "rlib"]
+crate-type = ["rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
@@ -27,12 +22,13 @@ chrono = "0.4"
 reqwest = { version = "0.13", features = ["json", "query"] }
 objc2 = "0.6"
 block2 = "0.6"
-objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSDictionary", "NSValue", "NSData", "NSGeometry"] }
-objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSBitmapImageRep", "NSImageRep", "NSWorkspace", "NSRunningApplication", "NSEvent", "NSApplication", "NSResponder", "NSWindow", "NSPanel", "NSScreen", "block2"] }
+objc2-foundation = { version = "0.3", features = ["NSString", "NSArray", "NSDictionary", "NSValue", "NSData", "NSGeometry", "NSLocale"] }
+objc2-app-kit = { version = "0.3", features = ["NSPasteboard", "NSPasteboardItem", "NSBitmapImageRep", "NSImageRep", "NSWorkspace", "NSRunningApplication", "NSEvent", "NSApplication", "NSResponder", "NSWindow", "NSPanel", "NSScreen", "block2"] }
 sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk", "network"] }
+tauri-plugin-updater = "2"
+tokio = { version = "1.55.0", features = ["time"] }
 
 
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
 lto = true
@@ -44,3 +40,6 @@ strip = true
 tauri-plugin-autostart = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-positioner = { version = "2", features = ["tray-icon"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

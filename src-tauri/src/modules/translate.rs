@@ -1,18 +1,22 @@
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use std::thread;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, LogicalSize, Manager, State};
 
 use super::selection::{self, Selection};
 use super::storage;
-use crate::floating;
+use crate::error::{AppError, AppResult, ErrorCode};
 use crate::panel::Anchor;
+use crate::{floating, preferences};
 
 const ENDPOINT: &str = "https://api.mymemory.translated.net/get";
 const SETTINGS_FILE: &str = "translate-settings.json";
 const MAX_CHUNK_BYTES: usize = 450;
 const MAX_TOTAL_CHARS: usize = 5000;
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 const TRANSLATOR_SIZE: LogicalSize<f64> = LogicalSize { width: 360.0, height: 180.0 };
 const PENDING_EVENT: &str = "translate://pending";
 
@@ -25,6 +29,13 @@ struct TranslateSettings {
 #[derive(Serialize, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Translation {
+    text: String,
+    detected: String,
+    truncated: bool,
+}
+
+#[derive(Debug, PartialEq)]
+struct TranslatedChunk {
     text: String,
     detected: String,
 }
@@ -102,13 +113,13 @@ pub fn translate_email(app: AppHandle) -> Option<String> {
 }
 
 #[tauri::command]
-pub fn translate_set_email(app: AppHandle, email: String) -> Result<Option<String>, String> {
+pub fn translate_set_email(app: AppHandle, email: String) -> AppResult<Option<String>> {
     let email = parse_email(&email)?;
-    storage::save(&app, SETTINGS_FILE, &TranslateSettings { email: email.clone() });
+    storage::save(&app, SETTINGS_FILE, &TranslateSettings { email: email.clone() })?;
     Ok(email)
 }
 
-fn parse_email(input: &str) -> Result<Option<String>, String> {
+fn parse_email(input: &str) -> AppResult<Option<String>> {
     let email = input.trim();
     if email.is_empty() {
         return Ok(None);
@@ -120,23 +131,39 @@ fn parse_email(input: &str) -> Result<Option<String>, String> {
                 && domain.split('.').count() >= 2
                 && domain.split('.').all(|label| !label.is_empty())
         });
-    if looks_valid { Ok(Some(email.into())) } else { Err("Email không hợp lệ".into()) }
+    if looks_valid { Ok(Some(email.into())) } else { Err(ErrorCode::InvalidEmail.into()) }
+}
+
+fn http_client() -> &'static reqwest::Client {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .connect_timeout(CONNECT_TIMEOUT)
+            .timeout(REQUEST_TIMEOUT)
+            .https_only(true)
+            .build()
+            .unwrap_or_default()
+    })
+}
+
+fn require_consent(consent_given: bool) -> AppResult<()> {
+    if consent_given { Ok(()) } else { Err(ErrorCode::ConsentRequired.into()) }
 }
 
 #[tauri::command]
-pub async fn translate(app: AppHandle, text: String, target: String) -> Result<Translation, String> {
+pub async fn translate(app: AppHandle, text: String, target: String) -> AppResult<Translation> {
+    require_consent(preferences::current(&app).translation_consent)?;
     let email = translate_email(app);
-    let text: String = text.chars().take(MAX_TOTAL_CHARS).collect();
-    let client = reqwest::Client::new();
+    let (text, truncated) = limit_length(&text, MAX_TOTAL_CHARS);
     let mut translated = String::new();
     let mut detected = String::new();
 
-    for chunk in split_into_chunks(&text, MAX_CHUNK_BYTES) {
+    for chunk in split_into_chunks(text, MAX_CHUNK_BYTES) {
         if chunk.trim().is_empty() {
             translated.push_str(&chunk);
             continue;
         }
-        let piece = translate_chunk(&client, chunk.trim(), &target, email.as_deref()).await?;
+        let piece = translate_chunk(chunk.trim(), &target, email.as_deref()).await?;
         if detected.is_empty() {
             detected = piece.detected;
         }
@@ -146,25 +173,34 @@ pub async fn translate(app: AppHandle, text: String, target: String) -> Result<T
         translated.push_str(&piece.text);
         translated.push_str(trailing);
     }
-    Ok(Translation { text: translated, detected })
+    Ok(Translation { text: translated, detected, truncated })
 }
 
-async fn translate_chunk(
-    client: &reqwest::Client,
-    chunk: &str,
-    target: &str,
-    email: Option<&str>,
-) -> Result<Translation, String> {
-    let response: ApiResponse = client
+fn limit_length(text: &str, max_chars: usize) -> (&str, bool) {
+    match text.char_indices().nth(max_chars) {
+        Some((end, _)) => (&text[..end], true),
+        None => (text, false),
+    }
+}
+
+async fn translate_chunk(chunk: &str, target: &str, email: Option<&str>) -> AppResult<TranslatedChunk> {
+    let response = http_client()
         .get(ENDPOINT)
         .query(&request_params(chunk, target, email))
         .send()
         .await
-        .map_err(|error| format!("Không kết nối được dịch vụ dịch: {}", error.without_url()))?
-        .json()
-        .await
-        .map_err(|error| format!("Không đọc được kết quả dịch: {}", error.without_url()))?;
-    into_translation(response)
+        .map_err(|error| request_error(error, ErrorCode::TranslationOffline))?;
+    if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return Err(ErrorCode::TranslationQuota.into());
+    }
+    let body = response.json().await.map_err(|error| request_error(error, ErrorCode::TranslationUnreadable))?;
+    into_translation(body)
+}
+
+// The URL carries the text being translated and the email, so it must never reach an error message.
+fn request_error(error: reqwest::Error, code: ErrorCode) -> AppError {
+    let code = if error.is_timeout() { ErrorCode::TranslationTimeout } else { code };
+    AppError::with_detail(code, error.without_url())
 }
 
 fn request_params(chunk: &str, target: &str, email: Option<&str>) -> Vec<(&'static str, String)> {
@@ -173,20 +209,18 @@ fn request_params(chunk: &str, target: &str, email: Option<&str>) -> Vec<(&'stat
     params
 }
 
-fn into_translation(response: ApiResponse) -> Result<Translation, String> {
+fn into_translation(response: ApiResponse) -> AppResult<TranslatedChunk> {
     if response.quota_finished == Some(true) {
-        return Err("Đã hết hạn mức dịch miễn phí hôm nay".into());
+        return Err(ErrorCode::TranslationQuota.into());
     }
     let status_ok = response
         .response_status
         .as_ref()
         .is_some_and(|status| status.as_u64() == Some(200) || status.as_str() == Some("200"));
-    let text = response
-        .response_data
-        .translated_text
-        .filter(|_| status_ok)
-        .ok_or_else(|| response.response_details.unwrap_or_else(|| "Dịch vụ dịch trả lỗi".into()))?;
-    Ok(Translation {
+    let Some(text) = response.response_data.translated_text.filter(|_| status_ok) else {
+        return Err(AppError { code: ErrorCode::TranslationRejected, detail: response.response_details });
+    };
+    Ok(TranslatedChunk {
         text: decode_entities(&text),
         detected: response.response_data.detected_language.unwrap_or_default(),
     })
@@ -196,11 +230,13 @@ fn decode_entities(text: &str) -> String {
     text.replace("&#39;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 }
 
+// MyMemory's terms ask for no more than one paragraph per request, so a blank line always ends a chunk.
 fn split_into_chunks(text: &str, max_bytes: usize) -> Vec<String> {
     let mut chunks = Vec::new();
     let mut current = String::new();
     for piece in text.split_inclusive(['\n', '.', '!', '?', '。', '！', '？']) {
-        if !current.is_empty() && current.len() + piece.len() > max_bytes {
+        let ends_paragraph = piece == "\n" && current.ends_with('\n');
+        if !current.is_empty() && (ends_paragraph || current.len() + piece.len() > max_bytes) {
             chunks.push(std::mem::take(&mut current));
         }
         if piece.len() > max_bytes {
@@ -245,7 +281,7 @@ mod tests {
             "responseStatus": 200,
             "quotaFinished": false
         })));
-        assert_eq!(result, Ok(Translation { text: "It's fine".into(), detected: "vi".into() }));
+        assert_eq!(result, Ok(TranslatedChunk { text: "It's fine".into(), detected: "vi".into() }));
     }
 
     #[test]
@@ -255,7 +291,7 @@ mod tests {
             "responseStatus": 429,
             "quotaFinished": true
         })));
-        assert!(result.unwrap_err().contains("hạn mức"));
+        assert_eq!(result, Err(ErrorCode::TranslationQuota.into()));
     }
 
     #[test]
@@ -287,7 +323,30 @@ mod tests {
             "responseStatus": "403",
             "responseDetails": "INVALID TARGET LANGUAGE"
         })));
-        assert_eq!(result, Err("INVALID TARGET LANGUAGE".into()));
+        assert_eq!(result, Err(AppError::with_detail(ErrorCode::TranslationRejected, "INVALID TARGET LANGUAGE")));
+    }
+
+    #[test]
+    fn refuses_to_translate_without_consent() {
+        assert_eq!(require_consent(false), Err(ErrorCode::ConsentRequired.into()));
+        assert_eq!(require_consent(true), Ok(()));
+    }
+
+    #[test]
+    fn reports_when_text_was_cut() {
+        assert_eq!(limit_length("xin chào", 100), ("xin chào", false));
+        assert_eq!(limit_length("ảảảả", 3), ("ảảả", true));
+        assert_eq!(limit_length("ảảả", 3), ("ảảả", false));
+    }
+
+    #[test]
+    fn never_sends_two_paragraphs_in_one_request() {
+        let text = "First line\nstill first.\n\nSecond paragraph.";
+        let chunks = split_into_chunks(text, 450);
+
+        assert_eq!(chunks.concat(), text);
+        assert!(chunks.iter().all(|chunk| !chunk.trim().contains("\n\n")), "{chunks:?}");
+        assert!(chunks.iter().any(|chunk| chunk.contains("First line\nstill first.")));
     }
 
     #[test]

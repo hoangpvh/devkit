@@ -3,9 +3,10 @@ use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
 
 use crate::popover;
+use crate::preferences::{self, Language};
 
 pub const TRAY_ID: &str = "devkit";
 const OPEN_ITEM: &str = "open";
@@ -46,17 +47,29 @@ pub fn set_title_part(app: &AppHandle, slot: TitleSlot, text: Option<String>) {
         let _ = tray.set_title(combined);
     }
 }
+fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let (open, quit) = match preferences::current(app).language() {
+        Language::En => ("Open DevKit", "Quit DevKit"),
+        Language::Vi => ("Mở DevKit", "Thoát DevKit"),
+    };
+    let open = MenuItem::with_id(app, OPEN_ITEM, open, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT_ITEM, quit, true, None::<&str>)?;
+    Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &quit])
+}
+
+pub fn relabel(app: &AppHandle) {
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id(TRAY_ID), menu(app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     app.manage(Mutex::new(TrayTitle::default()));
-    let open = MenuItem::with_id(app, OPEN_ITEM, "Mở DevKit", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, QUIT_ITEM, "Thoát DevKit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &PredefinedMenuItem::separator(app)?, &quit])?;
 
     TrayIconBuilder::with_id(TRAY_ID)
         .icon_templated(Image::from_bytes(TRAY_PNG)?)
         .tooltip("DevKit")
-        .menu(&menu)
+        .menu(&menu(app)?)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
             OPEN_ITEM => popover::open(app),

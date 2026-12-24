@@ -8,6 +8,7 @@ use objc2_foundation::{NSPoint, NSRect, NSString};
 use tauri::AppHandle;
 
 use super::{clipboard, paste, pasteboard};
+use crate::permissions;
 
 type CFTypeRef = *const c_void;
 
@@ -58,12 +59,8 @@ pub enum AxSelection {
     Unsupported,
 }
 
-pub fn has_permission() -> bool {
-    paste::can_paste()
-}
-
 pub fn read_selected_text(app: &AppHandle) -> Selection {
-    if !has_permission() {
+    if !permissions::accessibility_granted() {
         return Selection::NeedsPermission;
     }
     let text = match accessibility_selection() {
@@ -141,7 +138,7 @@ pub fn accessibility_selection() -> AxSelection {
 
 pub fn selected_text_via_copy(app: &AppHandle) -> Option<String> {
     clipboard::suppress_recording(app, SUPPRESS_HISTORY_FOR);
-    let saved = pasteboard::read();
+    let saved = pasteboard::snapshot();
     let before = pasteboard::change_count();
     paste::send_copy();
 
@@ -153,8 +150,6 @@ pub fn selected_text_via_copy(app: &AppHandle) -> Option<String> {
         return None;
     }
     let copied = pasteboard::read_text();
-    if let Some(saved) = saved {
-        pasteboard::write(&saved, false);
-    }
+    pasteboard::restore(&saved);
     copied
 }

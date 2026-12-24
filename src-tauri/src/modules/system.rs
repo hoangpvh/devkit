@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use sysinfo::{Disks, Networks, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use tauri::{AppHandle, Manager, State};
 
+use crate::error::{AppError, AppResult, ErrorCode};
 use crate::modules::storage;
 use crate::tray::{self, TitleSlot};
 
@@ -18,17 +19,11 @@ const MIN_SAMPLE_GAP: Duration = Duration::from_millis(900);
 const PHYSICAL_INTERFACE_PREFIX: &str = "en";
 const ROOT_MOUNT: &str = "/";
 
-#[derive(Serialize, Deserialize, Clone, Copy)]
+#[derive(Serialize, Deserialize, Clone, Copy, Default)]
 #[serde(default, rename_all = "camelCase")]
 pub struct TrayMetrics {
     cpu: bool,
     memory: bool,
-}
-
-impl Default for TrayMetrics {
-    fn default() -> Self {
-        Self { cpu: true, memory: true }
-    }
 }
 
 impl TrayMetrics {
@@ -240,11 +235,15 @@ pub struct SystemState {
 }
 
 impl SystemState {
-    fn sampler(&self) -> Result<std::sync::MutexGuard<'_, Sampler>, String> {
-        self.sampler
-            .as_ref()
-            .map(|sampler| sampler.lock().unwrap())
-            .ok_or_else(|| "Không đọc được thông tin hệ thống".to_string())
+    fn sampler(&self) -> AppResult<std::sync::MutexGuard<'_, Sampler>> {
+        self.sampler.as_ref().map(|sampler| sampler.lock().unwrap()).ok_or(ErrorCode::SystemStatsUnavailable.into())
+    }
+}
+
+/// 0.1 showed both by default and saved nothing until they were changed; new installs start with the icon.
+pub fn keep_menu_bar_stats_from_0_1(app: &AppHandle) {
+    if !storage::exists(app, SETTINGS_FILE) {
+        let _ = storage::save(app, SETTINGS_FILE, &TrayMetrics { cpu: true, memory: true });
     }
 }
 
@@ -273,14 +272,14 @@ fn refresh_tray(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub async fn system_snapshot(app: AppHandle) -> Result<SystemSnapshot, String> {
+pub async fn system_snapshot(app: AppHandle) -> AppResult<SystemSnapshot> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<SystemState>();
         let mut sampler = state.sampler()?;
         Ok(SystemSnapshot { metrics: sampler.metrics(), apps: sampler.apps() })
     })
     .await
-    .map_err(|error| error.to_string())?
+    .map_err(|error| AppError::with_detail(ErrorCode::Internal, error))?
 }
 
 #[tauri::command]
@@ -289,10 +288,10 @@ pub fn system_tray_metrics(state: State<SystemState>) -> TrayMetrics {
 }
 
 #[tauri::command]
-pub fn system_set_tray_metrics(app: AppHandle, state: State<SystemState>, metrics: TrayMetrics) {
+pub fn system_set_tray_metrics(app: AppHandle, state: State<SystemState>, metrics: TrayMetrics) -> AppResult<()> {
     *state.tray.lock().unwrap() = metrics;
-    storage::save(&app, SETTINGS_FILE, &metrics);
     refresh_tray(&app);
+    storage::save(&app, SETTINGS_FILE, &metrics)
 }
 
 #[cfg(test)]

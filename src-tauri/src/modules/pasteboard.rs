@@ -1,9 +1,10 @@
 use objc2::rc::Retained;
+use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{
-    NSBitmapImageFileType, NSBitmapImageRep, NSPasteboard, NSPasteboardType, NSPasteboardTypeHTML, NSPasteboardTypePNG,
-    NSPasteboardTypeRTF, NSPasteboardTypeString, NSPasteboardTypeTIFF,
+    NSBitmapImageFileType, NSBitmapImageRep, NSPasteboard, NSPasteboardItem, NSPasteboardType, NSPasteboardTypeHTML,
+    NSPasteboardTypePNG, NSPasteboardTypeRTF, NSPasteboardTypeString, NSPasteboardTypeTIFF, NSPasteboardWriting,
 };
-use objc2_foundation::{NSData, NSDictionary, NSString};
+use objc2_foundation::{NSArray, NSData, NSDictionary, NSString};
 
 // Password managers mark secrets with these types (nspasteboard.org convention);
 // anything carrying them must never be read into history.
@@ -14,6 +15,7 @@ const PRIVATE_TYPES: &[&str] = &[
     "com.agilebits.onepassword",
 ];
 const MAX_FORMATTING_BYTES: usize = 300_000;
+const MAX_SOURCE_IMAGE_BYTES: usize = 200_000_000;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Content {
@@ -21,32 +23,15 @@ pub enum Content {
     Image { png: Vec<u8>, width: u32, height: u32 },
 }
 
+/// Every representation of every copied item, so files, secrets and app-specific data survive a round trip.
+pub struct Snapshot(Vec<Vec<(String, Vec<u8>)>>);
+
 pub fn change_count() -> isize {
     NSPasteboard::generalPasteboard().changeCount()
 }
 
 pub fn read() -> Option<Content> {
-    let pasteboard = NSPasteboard::generalPasteboard();
-    if is_private(&pasteboard) {
-        return None;
-    }
-    if let Some(plain) = pasteboard.stringForType(unsafe { NSPasteboardTypeString }) {
-        return Some(Content::Text {
-            plain: plain.to_string(),
-            rtf: read_bytes(&pasteboard, unsafe { NSPasteboardTypeRTF })
-                .filter(|bytes| bytes.len() <= MAX_FORMATTING_BYTES)
-                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
-            html: pasteboard
-                .stringForType(unsafe { NSPasteboardTypeHTML })
-                .map(|html| html.to_string())
-                .filter(|html| html.len() <= MAX_FORMATTING_BYTES),
-        });
-    }
-    let image_bytes = read_bytes(&pasteboard, unsafe { NSPasteboardTypePNG })
-        .or_else(|| read_bytes(&pasteboard, unsafe { NSPasteboardTypeTIFF }))?;
-    let bitmap = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(&image_bytes))?;
-    let png = unsafe { bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
-    Some(Content::Image { png: png.to_vec(), width: bitmap.pixelsWide() as u32, height: bitmap.pixelsHigh() as u32 })
+    read_from(&NSPasteboard::generalPasteboard())
 }
 
 pub fn read_text() -> Option<String> {
@@ -57,7 +42,42 @@ pub fn read_text() -> Option<String> {
 }
 
 pub fn write(content: &Content, plain_only: bool) -> bool {
-    let pasteboard = NSPasteboard::generalPasteboard();
+    write_to(&NSPasteboard::generalPasteboard(), content, plain_only)
+}
+
+pub fn snapshot() -> Snapshot {
+    snapshot_of(&NSPasteboard::generalPasteboard())
+}
+
+pub fn restore(snapshot: &Snapshot) -> bool {
+    restore_to(&NSPasteboard::generalPasteboard(), snapshot)
+}
+
+fn read_from(pasteboard: &NSPasteboard) -> Option<Content> {
+    if is_private(pasteboard) {
+        return None;
+    }
+    if let Some(plain) = pasteboard.stringForType(unsafe { NSPasteboardTypeString }) {
+        return Some(Content::Text {
+            plain: plain.to_string(),
+            rtf: read_bytes(pasteboard, unsafe { NSPasteboardTypeRTF })
+                .filter(|bytes| bytes.len() <= MAX_FORMATTING_BYTES)
+                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()),
+            html: pasteboard
+                .stringForType(unsafe { NSPasteboardTypeHTML })
+                .map(|html| html.to_string())
+                .filter(|html| html.len() <= MAX_FORMATTING_BYTES),
+        });
+    }
+    let image_bytes = read_bytes(pasteboard, unsafe { NSPasteboardTypePNG })
+        .or_else(|| read_bytes(pasteboard, unsafe { NSPasteboardTypeTIFF }))
+        .filter(|bytes| bytes.len() <= MAX_SOURCE_IMAGE_BYTES)?;
+    let bitmap = NSBitmapImageRep::imageRepWithData(&NSData::with_bytes(&image_bytes))?;
+    let png = unsafe { bitmap.representationUsingType_properties(NSBitmapImageFileType::PNG, &NSDictionary::new()) }?;
+    Some(Content::Image { png: png.to_vec(), width: bitmap.pixelsWide() as u32, height: bitmap.pixelsHigh() as u32 })
+}
+
+fn write_to(pasteboard: &NSPasteboard, content: &Content, plain_only: bool) -> bool {
     pasteboard.clearContents();
     match content {
         Content::Text { plain, rtf, html } => {
@@ -85,6 +105,40 @@ pub fn write(content: &Content, plain_only: bool) -> bool {
     }
 }
 
+fn snapshot_of(pasteboard: &NSPasteboard) -> Snapshot {
+    let items = pasteboard.pasteboardItems().map(|items| {
+        items
+            .iter()
+            .map(|item| {
+                item.types()
+                    .iter()
+                    .map(|kind| {
+                        let bytes = item.dataForType(&kind).map(|data| data.to_vec()).unwrap_or_default();
+                        (kind.to_string(), bytes)
+                    })
+                    .collect()
+            })
+            .collect()
+    });
+    Snapshot(items.unwrap_or_default())
+}
+
+fn restore_to(pasteboard: &NSPasteboard, snapshot: &Snapshot) -> bool {
+    pasteboard.clearContents();
+    let items: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = snapshot
+        .0
+        .iter()
+        .map(|representations| {
+            let item = NSPasteboardItem::new();
+            for (kind, bytes) in representations {
+                item.setData_forType(&NSData::with_bytes(bytes), &NSString::from_str(kind));
+            }
+            ProtocolObject::from_retained(item)
+        })
+        .collect();
+    items.is_empty() || pasteboard.writeObjects(&NSArray::from_retained_slice(&items))
+}
+
 fn is_private(pasteboard: &NSPasteboard) -> bool {
     pasteboard.types().is_some_and(|types| types.iter().any(|kind| PRIVATE_TYPES.contains(&kind.to_string().as_str())))
 }
@@ -92,4 +146,72 @@ fn is_private(pasteboard: &NSPasteboard) -> bool {
 fn read_bytes(pasteboard: &NSPasteboard, kind: &NSPasteboardType) -> Option<Vec<u8>> {
     let data: Retained<NSData> = pasteboard.dataForType(kind)?;
     Some(data.to_vec())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const FILE_URL: &str = "public.file-url";
+    const PLAIN_TEXT: &str = "public.utf8-plain-text";
+
+    struct ScratchPasteboard(Retained<NSPasteboard>);
+
+    impl ScratchPasteboard {
+        fn holding(items: Vec<Vec<(&str, &[u8])>>) -> Self {
+            let scratch = Self(NSPasteboard::pasteboardWithUniqueName());
+            let items = items
+                .into_iter()
+                .map(|item| item.into_iter().map(|(kind, bytes)| (kind.to_string(), bytes.to_vec())).collect())
+                .collect();
+            assert!(restore_to(&scratch.0, &Snapshot(items)));
+            scratch
+        }
+
+        fn overwrite_and_restore(&self) {
+            let saved = snapshot_of(&self.0);
+            write_to(&self.0, &Content::Text { plain: "selected".into(), rtf: None, html: None }, true);
+            assert!(restore_to(&self.0, &saved));
+        }
+    }
+
+    impl Drop for ScratchPasteboard {
+        fn drop(&mut self) {
+            let _: () = unsafe { objc2::msg_send![&self.0, releaseGlobally] };
+        }
+    }
+
+    #[test]
+    fn copied_files_survive_a_borrowed_clipboard() {
+        let scratch = ScratchPasteboard::holding(vec![
+            vec![(FILE_URL, b"file:///tmp/a.txt"), (PLAIN_TEXT, b"a.txt")],
+            vec![(FILE_URL, b"file:///tmp/b.txt"), (PLAIN_TEXT, b"b.txt")],
+        ]);
+        scratch.overwrite_and_restore();
+
+        let restored = snapshot_of(&scratch.0).0;
+        assert_eq!(restored.len(), 2);
+        assert!(restored[1].contains(&(FILE_URL.into(), b"file:///tmp/b.txt".to_vec())));
+    }
+
+    #[test]
+    fn a_copied_password_survives_and_stays_marked_as_private() {
+        let scratch =
+            ScratchPasteboard::holding(vec![vec![(PLAIN_TEXT, b"hunter2"), ("org.nspasteboard.ConcealedType", b"")]]);
+        assert_eq!(read_from(&scratch.0), None);
+        scratch.overwrite_and_restore();
+
+        assert_eq!(read_from(&scratch.0), None, "the private mark must come back with the password");
+        let text = scratch.0.stringForType(unsafe { NSPasteboardTypeString }).unwrap();
+        assert_eq!(text.to_string(), "hunter2");
+    }
+
+    #[test]
+    fn reads_text_with_its_formatting() {
+        let scratch = ScratchPasteboard::holding(vec![vec![(PLAIN_TEXT, b"hi"), ("public.html", b"<b>hi</b>")]]);
+        let Some(Content::Text { plain, html, .. }) = read_from(&scratch.0) else {
+            panic!("expected text");
+        };
+        assert_eq!((plain.as_str(), html.as_deref()), ("hi", Some("<b>hi</b>")));
+    }
 }

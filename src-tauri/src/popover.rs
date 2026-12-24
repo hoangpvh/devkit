@@ -5,6 +5,8 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Window, WindowEvent};
 use tauri_plugin_positioner::{Position, WindowExt};
 
+use crate::preferences;
+
 const MAIN_WINDOW: &str = "main";
 
 // Clicking the tray icon blurs the open popover before the click arrives,
@@ -62,7 +64,8 @@ pub fn handle_window_event(window: &Window, event: &WindowEvent) {
         return;
     }
     match event {
-        WindowEvent::Focused(false) => {
+        // Granting a permission means leaving for System Settings, so the welcome guide stays put.
+        WindowEvent::Focused(false) if preferences::current(window.app_handle()).onboarded => {
             let state = window.state::<PopoverState>();
             *state.hidden_by_blur_at.lock().unwrap() = Some(Instant::now());
             let _ = window.hide();

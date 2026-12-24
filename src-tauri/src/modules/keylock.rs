@@ -8,8 +8,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
-use super::selection;
-use crate::panel;
+use crate::error::{AppResult, ErrorCode};
+use crate::{panel, permissions};
 
 pub const KEYLOCK_WINDOW: &str = "keylock";
 const CHANGED_EVENT: &str = "keylock://changed";
@@ -156,15 +156,13 @@ fn unlock(app: &AppHandle) {
 }
 
 #[tauri::command]
-pub async fn keylock_lock(app: AppHandle, seconds: u64) -> Result<KeylockStatus, String> {
-    if !selection::has_permission() {
-        return Err("Cần quyền Trợ năng để khoá bàn phím".into());
+pub async fn keylock_lock(app: AppHandle, seconds: u64) -> AppResult<KeylockStatus> {
+    if !permissions::accessibility_granted() {
+        return Err(ErrorCode::AccessibilityRequired.into());
     }
     let state = app.state::<KeylockState>();
     if state.tap.lock().unwrap().is_none() {
-        let tap = on_main_thread(&app, install_tap)
-            .flatten()
-            .ok_or("macOS không cho chặn bàn phím, kiểm tra lại quyền Trợ năng")?;
+        let tap = on_main_thread(&app, install_tap).flatten().ok_or(ErrorCode::KeyboardTapRefused)?;
         *state.tap.lock().unwrap() = Some(tap);
     }
 

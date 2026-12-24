@@ -4,6 +4,8 @@ use std::process::Command;
 
 use serde::Serialize;
 
+use crate::error::{AppError, AppResult, ErrorCode};
+
 const LSOF: &str = "/usr/sbin/lsof";
 const PS: &str = "/bin/ps";
 const SYSTEM_PATH_PREFIXES: &[&str] = &["/System/", "/usr/libexec/", "/usr/sbin/", "/Library/Apple/"];
@@ -23,14 +25,16 @@ pub struct ListeningPort {
 }
 
 #[tauri::command]
-pub async fn list_ports() -> Result<Vec<ListeningPort>, String> {
-    tauri::async_runtime::spawn_blocking(scan_listening_ports).await.map_err(|error| error.to_string())?
+pub async fn list_ports() -> AppResult<Vec<ListeningPort>> {
+    tauri::async_runtime::spawn_blocking(scan_listening_ports)
+        .await
+        .map_err(|error| AppError::with_detail(ErrorCode::Internal, error))?
 }
 
 #[tauri::command]
-pub fn kill_process(pid: i32, force: bool) -> Result<(), String> {
+pub fn kill_process(pid: i32, force: bool) -> AppResult<()> {
     if pid <= 1 || pid as u32 == std::process::id() {
-        return Err("Không thể tắt tiến trình này".into());
+        return Err(ErrorCode::ProcessProtected.into());
     }
     let signal = if force { libc::SIGKILL } else { libc::SIGTERM };
     if unsafe { libc::kill(pid, signal) } == 0 {
@@ -38,13 +42,13 @@ pub fn kill_process(pid: i32, force: bool) -> Result<(), String> {
     }
     let error = std::io::Error::last_os_error();
     Err(match error.raw_os_error() {
-        Some(libc::EPERM) => "Không có quyền tắt tiến trình này (thuộc user khác hoặc hệ thống)".into(),
-        Some(libc::ESRCH) => "Tiến trình đã tắt".into(),
-        _ => error.to_string(),
+        Some(libc::EPERM) => ErrorCode::ProcessNotPermitted.into(),
+        Some(libc::ESRCH) => ErrorCode::ProcessGone.into(),
+        _ => AppError::with_detail(ErrorCode::Internal, error),
     })
 }
 
-fn scan_listening_ports() -> Result<Vec<ListeningPort>, String> {
+fn scan_listening_ports() -> AppResult<Vec<ListeningPort>> {
     let lsof_output = run(LSOF, &["-nP", "-iTCP", "-sTCP:LISTEN", "-F", "pcLn"])?;
     let mut ports = parse_listening_sockets(&lsof_output);
     if ports.is_empty() {
@@ -70,9 +74,11 @@ fn scan_listening_ports() -> Result<Vec<ListeningPort>, String> {
     Ok(ports)
 }
 
-fn run(program: &str, args: &[&str]) -> Result<String, String> {
-    let output =
-        Command::new(program).args(args).output().map_err(|error| format!("Không chạy được {program}: {error}"))?;
+fn run(program: &str, args: &[&str]) -> AppResult<String> {
+    let output = Command::new(program)
+        .args(args)
+        .output()
+        .map_err(|error| AppError::with_detail(ErrorCode::CommandFailed, format!("{program}: {error}")))?;
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
@@ -188,6 +194,13 @@ mod tests {
 
         assert_eq!(columns.get(&501).unwrap(), "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
         assert_eq!(columns.get(&77).unwrap(), "/opt/homebrew/bin/postgres");
+    }
+
+    #[test]
+    fn refuses_to_kill_system_wide_targets_and_devkit_itself() {
+        for pid in [-1, 0, 1, std::process::id() as i32] {
+            assert_eq!(kill_process(pid, false), Err(ErrorCode::ProcessProtected.into()), "{pid}");
+        }
     }
 
     #[test]

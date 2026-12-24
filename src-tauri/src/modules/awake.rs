@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::error::{AppError, AppResult, ErrorCode};
 use crate::tray::{self, TitleSlot};
 
 const CAFFEINATE: &str = "/usr/bin/caffeinate";
@@ -97,7 +98,7 @@ pub fn awake_start(
     state: State<AwakeState>,
     minutes: Option<u64>,
     keep_display_on: bool,
-) -> Result<AwakeStatus, String> {
+) -> AppResult<AwakeStatus> {
     stop_session(&state);
     let child = Command::new(CAFFEINATE)
         .args(caffeinate_args(minutes, keep_display_on))
@@ -105,7 +106,7 @@ pub fn awake_start(
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|error| format!("Không bật được: {error}"))?;
+        .map_err(|error| AppError::with_detail(ErrorCode::KeepAwakeFailed, error))?;
     let pid = child.id();
     *state.session.lock().unwrap() =
         Some(Session { child, keep_display_on, ends_at_ms: minutes.map(|minutes| now_ms() + minutes * 60_000) });
