@@ -19,7 +19,7 @@ Built with Tauri 2, Rust, React and TypeScript. The interface is in English and 
 | **Ports** | Lists listening TCP ports with the process, framework and project folder behind each one. Open it in the browser, copy the URL, or stop the process |
 | **System** | CPU, memory, disk and network, plus the busiest apps with their helper processes grouped together. CPU and memory can also show in the menu bar |
 | **Clipboard** | Keeps the last 200 copies, text with its formatting and images. Search, pin, and paste at the pointer. Skips items password managers mark as secret, and any app you choose |
-| **Translate** | Select text in any app and click the icon that appears, or press the shortcut. Vietnamese ↔ English automatically, or into Japanese, Korean or Chinese. Reads text aloud with the voices built into macOS |
+| **Translate** | Select text in any app, then click the icon that appears or tap Shift. Where no icon appears, press ⌃⌥T. Vietnamese ↔ English automatically, or into Japanese, Korean or Chinese. Reads text aloud with the voices built into macOS |
 | **Utilities** | Lock the keyboard while you wipe it. Keep the Mac awake for a set time |
 
 Every module can be turned off, and a module that is off does nothing in the background.
@@ -28,7 +28,7 @@ Every module can be turned off, and a module that is off does nothing in the bac
 |---|---|
 | ⌘ ⇧ Space | Open or hide DevKit |
 | ⌘ ⇧ V | Clipboard at the pointer |
-| ⌃ ⌥ T | Translate the selected text |
+| ⌃ ⌥ T | Translate the selected text, for apps where no icon appears |
 
 You can change all three in Settings.
 

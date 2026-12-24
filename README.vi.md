@@ -9,10 +9,10 @@ Bản đầy đủ: [README tiếng Anh](README.md).
 | **Ports** | Liệt kê port TCP đang lắng nghe kèm tiến trình, framework và thư mục dự án. Mở trên trình duyệt, copy URL, tắt tiến trình |
 | **Hệ thống** | CPU, bộ nhớ, ổ đĩa, mạng và các app tốn tài nguyên nhất, gộp tiến trình con theo app. CPU và RAM có thể hiện trên thanh menu |
 | **Clipboard** | 200 mục copy gần nhất, gồm chữ giữ định dạng và ảnh. Tìm, ghim, dán ngay tại con trỏ. Bỏ qua nội dung app mật khẩu đánh dấu bí mật và các app bạn chọn |
-| **Dịch** | Bôi đen chữ ở bất kỳ app nào rồi bấm icon, hoặc dùng phím tắt. Tự dịch Việt ↔ Anh, hoặc sang Nhật, Hàn, Trung. Đọc to bằng giọng có sẵn của macOS |
+| **Dịch** | Bôi đen chữ ở bất kỳ app nào, rồi bấm icon hiện ra hoặc chạm Shift. Chỗ nào icon không hiện thì nhấn ⌃⌥T. Tự dịch Việt ↔ Anh, hoặc sang Nhật, Hàn, Trung. Đọc to bằng giọng có sẵn của macOS |
 | **Tiện ích** | Khoá bàn phím để lau máy. Giữ máy thức trong thời gian bạn chọn |
 
-Phím tắt mặc định: **⌘⇧Space** mở hoặc ẩn DevKit, **⌘⇧V** mở bảng Clipboard, **⌃⌥T** dịch đoạn đang bôi đen. Đổi được trong Cài đặt.
+Phím tắt mặc định: **⌘⇧Space** mở hoặc ẩn DevKit, **⌘⇧V** mở bảng Clipboard, **⌃⌥T** dịch đoạn đang bôi đen ở những app không hiện icon. Đổi được trong Cài đặt.
 
 ## Cài đặt
 

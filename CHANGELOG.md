@@ -10,6 +10,7 @@ Versions follow [Semantic Versioning](https://semver.org).
 
 ### Changed
 
+- The hints for translating now say that tapping Shift works like clicking the icon, and that the shortcut is for apps where no icon appears.
 - Updated the other open source packages.
 
 ## 1.0.0 - 2026-12-24
