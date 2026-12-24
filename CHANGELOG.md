@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.0.1 - 2026-12-24
+
+### Fixed
+
+- Updated Tauri, the framework DevKit is built on, to 2.13.1. It fixes a possible freeze and a possible crash of the menu bar icon.
+
+### Changed
+
+- Updated the other open source packages.
+
 ## 1.0.0 - 2026-12-24
 
 First public version. Compared with 0.1.0, which was only used privately:

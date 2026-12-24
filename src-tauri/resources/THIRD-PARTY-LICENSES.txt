@@ -57,13 +57,13 @@ bit-vec 0.10.2
 bitflags 2.13.2
   MIT OR Apache-2.0
   https://github.com/bitflags/bitflags
-block-buffer 0.12.2
+block-buffer 0.12.3
   MIT OR Apache-2.0
   https://github.com/RustCrypto/utils
 block2 0.6.2
   MIT
   https://github.com/madsmtm/objc2
-brotli 9.1.5
+brotli 9.1.6
   BSD-3-Clause AND MIT
   https://github.com/dropbox/rust-brotli
 brotli-decompressor 6.4.2
@@ -135,7 +135,7 @@ cssparser 0.38.0
 cssparser-macros 0.7.1
   MPL-2.0
   https://github.com/servo/rust-cssparser
-ctor 1.0.14
+ctor 1.0.15
   Apache-2.0 OR MIT
   https://github.com/mmastrac/linktime
 darling 0.24.1
@@ -174,7 +174,7 @@ dispatch2 0.3.1
 displaydoc 0.2.7
   MIT OR Apache-2.0
   https://github.com/yaahc/displaydoc
-dom_query 0.30.0
+dom_query 0.30.1
   MIT
   https://github.com/niklak/dom_query
 dpi 0.1.2
@@ -201,7 +201,7 @@ encoding_rs 0.8.44
 equivalent 1.0.3
   Apache-2.0 OR MIT
   https://github.com/indexmap-rs/equivalent
-erased-serde 0.4.11
+erased-serde 0.4.12
   MIT OR Apache-2.0
   https://github.com/dtolnay/erased-serde
 errno 0.3.15
@@ -294,7 +294,7 @@ http-body 1.1.0
 http-body-util 0.1.5
   MIT
   https://github.com/hyperium/http-body
-http-range 0.1.6
+http-range 0.1.7
   MIT
   https://github.com/bancek/rust-http-range.git
 httparse 1.10.1
@@ -306,7 +306,7 @@ hybrid-array 0.4.16
 hyper 1.13.1
   MIT
   https://github.com/hyperium/hyper
-hyper-rustls 0.27.10
+hyper-rustls 0.27.11
   Apache-2.0 OR ISC OR MIT
   https://github.com/rustls/hyper-rustls
 hyper-util 0.1.22
@@ -375,7 +375,7 @@ keyboard-types 0.7.0
 keyboard-types 0.8.3
   MIT OR Apache-2.0
   https://github.com/rust-windowing/keyboard-types
-libc 0.2.191
+libc 0.2.192
   MIT OR Apache-2.0
   https://github.com/rust-lang/libc
 litemap 0.8.3
@@ -387,7 +387,7 @@ lock_api 0.4.14
 log 0.4.35
   MIT OR Apache-2.0
   https://github.com/rust-lang/log
-lucide-react 1.90.0
+lucide-react 1.95.0
   ISC
   https://lucide.dev
 markup5ever 0.40.0
@@ -414,7 +414,7 @@ mio 1.2.6
 moxcms 0.8.2
   BSD-3-Clause OR Apache-2.0
   https://github.com/awxkee/moxcms.git
-muda 0.22.2
+muda 0.22.3
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/muda
 multiversion_no_op 1.0.0
@@ -525,7 +525,7 @@ phf_shared 0.14.0
 pin-project-lite 0.2.19
   Apache-2.0 OR MIT
   https://github.com/taiki-e/pin-project-lite
-plist 1.10.5
+plist 1.11.0
   MIT
   https://github.com/ebarnard/rust-plist/
 png 0.18.1
@@ -543,7 +543,7 @@ precomputed-hash 0.1.1
 proc-macro2 1.0.107
   MIT OR Apache-2.0
   https://github.com/dtolnay/proc-macro2
-pxfm 0.2.1
+pxfm 0.2.3
   BSD-3-Clause OR Apache-2.0
   https://github.com/awxkee/pxfm
 quick-xml 0.42.0
@@ -576,10 +576,10 @@ reqwest 0.13.5
 ring 0.17.14
   Apache-2.0 AND ISC
   https://github.com/briansmith/ring
-rustc-hash 2.1.4
+rustc-hash 2.1.5
   Apache-2.0 OR MIT
   https://github.com/rust-lang/rustc-hash
-rustix 1.1.6
+rustix 1.1.7
   Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
   https://github.com/bytecodealliance/rustix
 rustls 0.23.49
@@ -681,7 +681,7 @@ siphasher 1.0.5
 slab 0.4.12
   MIT
   https://github.com/tokio-rs/slab
-smallvec 1.16.6
+smallvec 1.16.7
   MIT OR Apache-2.0
   https://github.com/smallvec/smallvec
 smappservice-rs 0.1.3
@@ -732,13 +732,13 @@ tao 0.38.0
 tar 0.4.47
   MIT OR Apache-2.0
   https://github.com/composefs/tar-rs
-tauri 2.13.0
+tauri 2.13.1
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/tauri
-tauri-codegen 2.8.0
+tauri-codegen 2.8.1
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/tauri
-tauri-macros 2.8.0
+tauri-macros 2.8.1
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/tauri
 tauri-plugin-autostart 2.7.0
@@ -756,13 +756,13 @@ tauri-plugin-positioner 2.4.0
 tauri-plugin-updater 2.14.1
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/plugins-workspace
-tauri-runtime 2.13.0
+tauri-runtime 2.13.1
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/tauri
-tauri-runtime-wry 2.13.0
+tauri-runtime-wry 2.14.0
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/tauri
-tauri-utils 2.11.0
+tauri-utils 2.11.1
   Apache-2.0 OR MIT
   https://github.com/tauri-apps/tauri
 tempfile 3.27.0
@@ -771,10 +771,10 @@ tempfile 3.27.0
 tendril 0.5.1
   MIT OR Apache-2.0
   https://github.com/servo/html5ever
-thiserror 2.0.21
+thiserror 2.0.24
   MIT OR Apache-2.0
   https://github.com/dtolnay/thiserror
-thiserror-impl 2.0.21
+thiserror-impl 2.0.24
   MIT OR Apache-2.0
   https://github.com/dtolnay/thiserror
 time 0.3.55
@@ -822,7 +822,7 @@ tower-layer 0.3.3
 tower-service 0.3.3
   MIT
   https://github.com/tower-rs/tower
-tracing 0.1.44
+tracing 0.1.45
   MIT
   https://github.com/tokio-rs/tracing
 tracing-core 0.1.37
@@ -861,7 +861,7 @@ utf_types 1.0.0
 utf8_iter 1.1.0
   Apache-2.0 OR MIT
   https://github.com/hsivonen/utf8_iter
-uuid 1.29.3
+uuid 1.30.0
   Apache-2.0 OR MIT
   https://github.com/uuid-rs/uuid
 walkdir 2.5.1
@@ -930,17 +930,17 @@ pin-project-lite 0.2.19
 raw-window-handle 0.6.2
 simdutf8 0.1.5
 sync_wrapper 1.0.3
-tauri 2.13.0
-tauri-codegen 2.8.0
-tauri-macros 2.8.0
+tauri 2.13.1
+tauri-codegen 2.8.1
+tauri-macros 2.8.1
 tauri-plugin-autostart 2.7.0
 tauri-plugin-global-shortcut 2.4.1
 tauri-plugin-opener 2.7.3
 tauri-plugin-positioner 2.4.0
 tauri-plugin-updater 2.14.1
-tauri-runtime 2.13.0
-tauri-runtime-wry 2.13.0
-tauri-utils 2.11.0
+tauri-runtime 2.13.1
+tauri-runtime-wry 2.14.0
+tauri-utils 2.11.1
 time 0.3.55
 time-core 0.1.9
 time-macros 0.2.32
@@ -1125,17 +1125,17 @@ Apache License
 
 ================================================================================
 @tauri-apps/api 2.13.0
-tauri 2.13.0
-tauri-codegen 2.8.0
-tauri-macros 2.8.0
+tauri 2.13.1
+tauri-codegen 2.8.1
+tauri-macros 2.8.1
 tauri-plugin-autostart 2.7.0
 tauri-plugin-global-shortcut 2.4.1
 tauri-plugin-opener 2.7.3
 tauri-plugin-positioner 2.4.0
 tauri-plugin-updater 2.14.1
-tauri-runtime 2.13.0
-tauri-runtime-wry 2.13.0
-tauri-utils 2.11.0
+tauri-runtime 2.13.1
+tauri-runtime-wry 2.14.0
+tauri-utils 2.11.1
 ================================================================================
 
 MIT License
@@ -1427,15 +1427,15 @@ cargo-platform 0.3.3
 displaydoc 0.2.7
 dtoa 1.0.11
 dyn-clone 1.0.20
-erased-serde 0.4.11
+erased-serde 0.4.12
 fastrand 2.5.0
 itoa 1.0.19
 once_cell 1.21.4
 pin-project-lite 0.2.19
 proc-macro2 1.0.107
 quote 1.0.47
-rustc-hash 2.1.4
-rustix 1.1.6
+rustc-hash 2.1.5
+rustix 1.1.7
 semver 1.0.28
 serde 1.0.230
 serde_core 1.0.230
@@ -1447,8 +1447,8 @@ serde-untagged 0.1.9
 servo_arc 0.5.0
 syn 2.0.119
 syn 3.0.10
-thiserror 2.0.21
-thiserror-impl 2.0.21
+thiserror 2.0.24
+thiserror-impl 2.0.24
 typeid 1.0.3
 unicode-ident 1.0.27
 zmij 1.0.23
@@ -1556,7 +1556,7 @@ For more information, please refer to <http://unlicense.org/>
 
 ================================================================================
 alloc-no-stdlib 3.0.0
-brotli 9.1.5
+brotli 9.1.6
 brotli-decompressor 6.4.2
 ================================================================================
 
@@ -1577,13 +1577,13 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 anyhow 1.0.105
 dtoa 1.0.11
 dyn-clone 1.0.20
-erased-serde 0.4.11
+erased-serde 0.4.12
 itoa 1.0.19
-libc 0.2.191
+libc 0.2.192
 osakit 0.3.1
 proc-macro2 1.0.107
 quote 1.0.47
-rustc-hash 2.1.4
+rustc-hash 2.1.5
 ryu 1.0.23
 semver 1.0.28
 serde 1.0.230
@@ -1596,8 +1596,8 @@ serde_urlencoded 0.7.1
 serde-untagged 0.1.9
 syn 2.0.119
 syn 3.0.10
-thiserror 2.0.21
-thiserror-impl 2.0.21
+thiserror 2.0.24
+thiserror-impl 2.0.24
 typeid 1.0.3
 unicode-ident 1.0.27
 ================================================================================
@@ -1807,7 +1807,7 @@ hashbrown 0.17.2
 heck 0.5.0
 html5ever 0.40.1
 httparse 1.10.1
-hyper-rustls 0.27.10
+hyper-rustls 0.27.11
 idna 1.1.0
 idna_adapter 1.2.2
 indexmap 1.9.3
@@ -1818,7 +1818,7 @@ lock_api 0.4.14
 log 0.4.35
 markup5ever 0.40.0
 mime 0.3.18
-muda 0.22.2
+muda 0.22.3
 num-traits 0.2.19
 once_cell 1.21.4
 parking_lot 0.12.5
@@ -1828,7 +1828,7 @@ png 0.18.1
 regex 1.13.2
 regex-automata 0.4.19
 regex-syntax 0.8.12
-rustix 1.1.6
+rustix 1.1.7
 rustls 0.23.49
 scopeguard 1.2.0
 security-framework 3.7.0
@@ -1836,7 +1836,7 @@ security-framework-sys 2.17.0
 serde_with 3.25.0
 serde_with_macros 3.25.0
 servo_arc 0.5.0
-smallvec 1.16.6
+smallvec 1.16.7
 socket2 0.6.7
 stable_deref_trait 1.2.1
 string_cache 0.11.0
@@ -1848,7 +1848,7 @@ tendril 0.5.1
 tray-icon 0.27.0
 unicode-segmentation 1.14.0
 url 2.5.9
-uuid 1.29.3
+uuid 1.30.0
 web_atoms 0.3.0
 window-vibrancy 0.8.1
 wry 0.58.2
@@ -2988,7 +2988,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-block-buffer 0.12.2
+block-buffer 0.12.3
 const-oid 0.10.3
 cpufeatures 0.3.2
 crypto-common 0.2.2
@@ -3200,7 +3200,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 ================================================================================
-block-buffer 0.12.2
+block-buffer 0.12.3
 ================================================================================
 
 Copyright (c) 2018-2025 The RustCrypto Project Developers
@@ -3230,7 +3230,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-brotli 9.1.5
+brotli 9.1.6
 ================================================================================
 
 Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
@@ -3742,7 +3742,7 @@ DEALINGS IN THE SOFTWARE.
 
 ================================================================================
 crc32fast 1.5.6
-ctor 1.0.14
+ctor 1.0.15
 dpi 0.1.2
 foreign-types 0.5.0
 foreign-types-macros 0.2.4
@@ -5020,7 +5020,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 
 ================================================================================
-ctor 1.0.14
+ctor 1.0.15
 ================================================================================
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -5553,7 +5553,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-dom_query 0.30.0
+dom_query 0.30.1
 ================================================================================
 
 MIT License
@@ -7231,7 +7231,7 @@ DEALINGS IN THE SOFTWARE.
 
 ================================================================================
 global-hotkey 0.8.0
-muda 0.22.2
+muda 0.22.3
 tray-icon 0.27.0
 ================================================================================
 
@@ -7673,7 +7673,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-http-range 0.1.6
+http-range 0.1.7
 ================================================================================
 
 MIT License
@@ -7777,7 +7777,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-hyper-rustls 0.27.10
+hyper-rustls 0.27.11
 rustls 0.23.49
 ================================================================================
 
@@ -7798,7 +7798,7 @@ ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 ================================================================================
-hyper-rustls 0.27.10
+hyper-rustls 0.27.11
 rustls 0.23.49
 ================================================================================
 
@@ -8592,7 +8592,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
-libc 0.2.191
+libc 0.2.192
 ================================================================================
 
 Copyright (c) The Rust Project Developers
@@ -8654,7 +8654,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-lucide-react 1.90.0
+lucide-react 1.95.0
 ================================================================================
 
 ISC License
@@ -8900,7 +8900,7 @@ THE SOFTWARE.
 
 ================================================================================
 moxcms 0.8.2
-pxfm 0.2.1
+pxfm 0.2.3
 ================================================================================
 
 Apache License
@@ -9107,7 +9107,7 @@ Apache License
 
 ================================================================================
 moxcms 0.8.2
-pxfm 0.2.1
+pxfm 0.2.3
 ================================================================================
 
 Copyright (c) Radzivon Bartoshyk. All rights reserved.
@@ -9138,7 +9138,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-muda 0.22.2
+muda 0.22.3
 ================================================================================
 
 SPDXVersion: SPDX-2.1
@@ -9734,7 +9734,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-plist 1.10.5
+plist 1.11.0
 ================================================================================
 
 Copyright (c) 2015 Edward Barnard
@@ -10680,7 +10680,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 ================================================================================
-rustix 1.1.6
+rustix 1.1.7
 ================================================================================
 
 Apache License
@@ -11775,7 +11775,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-smallvec 1.16.6
+smallvec 1.16.7
 ================================================================================
 
 Copyright (c) 2018 The Servo Project Developers
@@ -12687,7 +12687,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-tracing 0.1.44
+tracing 0.1.45
 tracing-core 0.1.37
 ================================================================================
 
@@ -13093,7 +13093,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-uuid 1.29.3
+uuid 1.30.0
 ================================================================================
 
 Copyright (c) 2014 The Rust Project Developers
