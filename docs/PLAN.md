@@ -132,12 +132,12 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ Q3. Mất mạng thì app nói rõ và phần còn lại vẫn chạy. *Bản thử bị chặn mạng: dịch báo lỗi sau nửa giây, giữ chữ đã gõ và có nút thử lại; kiểm tra bản mới báo lỗi; bốn module kia không lỗi*
 - ✅ Q4. Gỡ cài đặt sạch từ trong app. *Bản thử: app, mục mở cùng máy và 6 thư mục trong `~/Library` đều mất, tiến trình thoát*
 - ✅ Q5. Icon, cửa sổ, lời văn và trang tải về cùng một kiểu. *Đã xem ảnh và sửa. Hoàng chưa duyệt*
-- ⏸ Q6. README, ảnh và kho mã sẵn sàng cho nhà tuyển dụng. *Đã viết và xem lại trên máy. Còn thiếu giấy phép, địa chỉ kho và link tải*
+- ⬜ Q6. README, ảnh và kho mã sẵn sàng cho nhà tuyển dụng. *Kho công khai, có giấy phép và CI. Link tải chỉ chạy sau khi đăng bản 1.0*
 
 **Mã nguồn**
 - ✅ P1. Kho Git không chứa bí mật, dữ liệu cá nhân hay phần mềm của người khác. *Quét mọi commit tìm đường dẫn cá nhân, email, khoá; `installers/` bị loại*
 - ✅ P2. Lint, kiểm tra kiểu, test Rust và test giao diện đều qua bằng một lệnh. *`pnpm check`: 59 test Rust, 327 test giao diện*
-- ⏸ P3. CI chạy qua trên GitHub. *File đã có, chưa chạy vì chưa có kho*
+- ✅ P3. CI chạy qua trên GitHub. *Lượt đầu trên `main` ngày 24/12/2026: phần giao diện và phần Rust đều qua*
 
 **An toàn và riêng tư**
 - ✅ S1. CSP chặt hoạt động trên bản đóng gói. *Bản thử: cả 5 cửa sổ không có vi phạm nào ngoài hai phép thử cố ý (script nội tuyến và gọi ra ngoài), cả hai đều bị chặn*
