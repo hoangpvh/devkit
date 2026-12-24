@@ -6,6 +6,8 @@ Built with Tauri 2, Rust, React and TypeScript. The interface is in English and 
 
 ![Ports, System and Clipboard modules](docs/images/modules.png)
 
+![Clipboard picker, quick translation, keyboard lock and Utilities in dark mode](docs/images/floating.png)
+
 *Screens shown with sample data.*
 
 ## What it does
@@ -40,6 +42,22 @@ macOS asks for this permission before an app may act on other apps. DevKit uses 
 
 DevKit has no account and no analytics. Clipboard history stays on your Mac. Text goes to an outside service, [MyMemory](https://mymemory.translated.net), only when you translate, and only after you have agreed. Read [what DevKit stores and sends](PRIVACY.md) before translating anything confidential.
 
+## Uninstall
+
+Settings → Uninstall DevKit moves the app to the Trash and deletes its settings, clipboard history, caches and login item. [Doing it by hand](PRIVACY.md#removing-everything) takes a minute.
+
+## How it is built
+
+A few decisions that shaped the code:
+
+- **Rules live in the backend.** Consent to translate is checked in Rust before a request leaves, so a bug in the interface can't send text. The same goes for protected processes and turned-off modules.
+- **The interface has few rights.** A strict content security policy blocks inline scripts and all outside requests, and each window gets only the system permissions and links it needs.
+- **Updates can't be swapped.** Packages are signed, and the signature covers the version number, so an old package can't pass as a new one.
+- **Your clipboard comes back whole.** Where an app hides its selection, DevKit copies it and then restores every format that was there before, files included.
+- **Saved files are never half written.** Each save goes to a temporary file that replaces the old one in a single step, readable only by you.
+- **Panels don't steal focus.** The clipboard picker and translation appear over the app you are in, full-screen apps included, without switching to DevKit.
+- **Every failure has a message.** The backend returns error codes and the interface owns the wording, in both languages. The type checker rejects a missing translation, and a lint rule rejects an ignored failure.
+
 ## Build it yourself
 
 You need Node 22 or later, pnpm, Rust and the Xcode command line tools.
@@ -59,7 +77,7 @@ src/                   interface (React)
   floating/            windows shown over other apps: clipboard picker, translation, keyboard lock
   i18n/                every message, in English and Vietnamese
 src-tauri/src/         backend (Rust)
-  modules/             ports, system, clipboard, translate, awake, keylock
+  modules/             ports, system, clipboard, translate, speech, awake, keylock
   preferences.rs       settings the backend enforces, such as consent to translate
   panel.rs             non-activating windows that work over full-screen apps
 ```

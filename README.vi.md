@@ -18,4 +18,6 @@ Cần máy Mac chip Apple, macOS 13 trở lên.
 
 Quyền Trợ năng dùng để dán thẳng vào app đang mở, đọc chữ bạn bôi đen và chặn bàn phím khi khoá. Không cấp quyền thì các phần còn lại vẫn dùng được.
 
+Gỡ cài đặt: Cài đặt → Gỡ cài đặt DevKit. App vào Thùng rác, còn cài đặt, lịch sử clipboard và mục mở cùng macOS bị xoá.
+
 DevKit không có tài khoản và không thu thập thống kê. Lịch sử clipboard chỉ nằm trên máy. Chữ chỉ được gửi tới MyMemory khi bạn dịch và sau khi bạn đồng ý. Xem [DevKit lưu gì và gửi gì](PRIVACY.md) (tiếng Anh).

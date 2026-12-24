@@ -72,6 +72,11 @@ input {
   color: inherit;
 }
 
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
 .shell {
   display: flex;
   flex-direction: column;
