@@ -136,7 +136,7 @@ Hoàng chọn ngày 2026-12-24: đủ năm module như bản Mac, chung kho mã,
 | Tên "DevKit" chung chung, khó tìm, dễ trùng | Quyết định trước khi phát hành. Đổi tên sau khi có người dùng tốn công hơn nhiều |
 | Mã định danh `com.phamhoang.devkit` | Đổi sau phát hành sẽ mất dữ liệu và quyền đã cấp. Chốt trước 1.0 |
 | Mất khoá ký cập nhật | Sao lưu ở hai nơi, ghi trong `docs/RELEASING.md` |
-| macOS mới làm hỏng cửa sổ nổi (đang dùng API riêng của macOS) | Thử mỗi bản macOS lớn, giữ kiểm tra an toàn đã có trong `panel.rs` |
+| macOS mới làm hỏng cửa sổ nổi (đang dùng API riêng của macOS) | Thử mỗi bản macOS lớn, giữ kiểm tra an toàn đã có trong `platform/mac/window.rs` |
 | Tính năng nhạy cảm (theo dõi phím, chặn bàn phím) khiến người dùng nghi ngờ | Mã nguồn mở, giải thích từng quyền, tắt được từng module |
 
 | Chi phí | Số tiền |
