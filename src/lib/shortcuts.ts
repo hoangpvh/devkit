@@ -24,6 +24,8 @@ export function useShortcut(action: ShortcutAction): Binding | undefined {
   return bindings.find((binding) => binding.action === action);
 }
 
+const NO_BREAK_SPACE = "\u00a0";
+
 const MODIFIER_SYMBOLS: [string, string][] = [
   ["Ctrl", "⌃"],
   ["Alt", "⌥"],
@@ -76,7 +78,7 @@ export function formatAccelerator(accelerator: string): string {
   const parts = accelerator.split("+");
   const key = parts[parts.length - 1];
   const modifiers = MODIFIER_SYMBOLS.filter(([name]) => parts.includes(name)).map(([, symbol]) => symbol);
-  return [...modifiers, keyLabel(key)].join(" ");
+  return [...modifiers, keyLabel(key)].join(NO_BREAK_SPACE);
 }
 
 export function acceleratorFromEvent(event: KeyboardEvent | ReactKeyboardEvent): string | null {

@@ -5,7 +5,7 @@ export function ErrorText({ error, onRetry }: { error: AppError; onRetry?: () =>
   const t = useTranslator();
   return (
     <span className="error-text" role="alert" title={error.detail}>
-      {describeError(t, error)}
+      {describeError(t, error)}{" "}
       {onRetry && (
         <button className="link-button retry" onClick={onRetry}>
           {t("common.retry")}

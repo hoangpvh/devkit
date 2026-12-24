@@ -51,3 +51,16 @@ it("explains why a process could not be stopped", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Stop?" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("No permission to stop this process");
 });
+
+it("does not claim there are no ports when they could not be read", async () => {
+  await renderWithBackend(<PortsView />, {
+    commands: {
+      list_ports: () => {
+        throw { code: "commandFailed" };
+      },
+    },
+  });
+  expect(await screen.findByRole("alert")).toBeInTheDocument();
+  expect(screen.queryByText(/ports in use/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Nothing is listening/)).not.toBeInTheDocument();
+});

@@ -18,6 +18,7 @@ const MAX_TOTAL_CHARS: usize = 5000;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 const TRANSLATOR_SIZE: LogicalSize<f64> = LogicalSize { width: 360.0, height: 180.0 };
+const CONSENT_SIZE: LogicalSize<f64> = LogicalSize::new(360.0, 270.0);
 const PENDING_EVENT: &str = "translate://pending";
 
 #[derive(Serialize, Deserialize, Default)]
@@ -97,7 +98,8 @@ pub fn translate_selection(app: &AppHandle) {
 pub fn open_translator(app: &AppHandle, pending: PendingTranslation, anchor: Anchor) {
     *app.state::<TranslateState>().pending.lock().unwrap() = Some(pending);
     if let Some(window) = app.get_webview_window(floating::TRANSLATOR_WINDOW) {
-        let _ = window.set_size(TRANSLATOR_SIZE);
+        let consented = preferences::current(app).translation_consent;
+        let _ = window.set_size(if consented { TRANSLATOR_SIZE } else { CONSENT_SIZE });
     }
     floating::show_at(app, floating::TRANSLATOR_WINDOW, anchor, PENDING_EVENT);
 }

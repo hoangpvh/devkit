@@ -1402,12 +1402,21 @@ code {
 .consent {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 14px;
+  gap: 10px;
+  padding: 10px 14px 12px;
   font-size: 12.5px;
+}
+
+.consent-text {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.consent-text > * + * {
+  margin-top: 6px;
 }
 
 .consent h3 {
@@ -1417,10 +1426,6 @@ code {
 
 .consent-warning {
   font-weight: 600;
-}
-
-.consent-actions {
-  margin-top: 4px;
 }
 
 .update-notice {
@@ -1450,10 +1455,6 @@ code {
   font-size: 12px;
   white-space: pre-wrap;
   user-select: text;
-}
-
-.link-button.retry {
-  margin-left: 8px;
 }
 
 button:disabled {

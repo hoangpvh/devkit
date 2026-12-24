@@ -19,5 +19,5 @@ describe("acceleratorFromEvent", () => {
 });
 
 it("shows modifiers in the order macOS uses", () => {
-  expect(formatAccelerator("Cmd+Shift+Alt+Ctrl+Digit1")).toBe("⌃ ⌥ ⇧ ⌘ 1");
+  expect(formatAccelerator("Cmd+Shift+Alt+Ctrl+Digit1").split("\u00a0")).toEqual(["⌃", "⌥", "⇧", "⌘", "1"]);
 });

@@ -7,9 +7,12 @@ export function ConsentNotice() {
   const { t, update } = usePreferences();
   return (
     <div className="consent" role="region" aria-label={t("consent.title")}>
-      <h3>{t("consent.title")}</h3>
-      <p>{t("consent.body")}</p>
-      <p className="consent-warning">{t("consent.warning")}</p>
+      <div className="consent-text">
+        <h3>{t("consent.title")}</h3>
+        <p>{t("consent.body")}</p>
+        <p className="consent-warning">{t("consent.warning")}</p>
+        <p className="muted">{t("consent.later")}</p>
+      </div>
       <div className="consent-actions">
         <button className="primary-button small" onClick={() => update({ translationConsent: true })}>
           {t("consent.accept")}
@@ -18,7 +21,6 @@ export function ConsentNotice() {
           {t("consent.terms")}
         </button>
       </div>
-      <p className="muted">{t("consent.later")}</p>
     </div>
   );
 }

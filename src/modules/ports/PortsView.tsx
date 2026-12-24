@@ -48,7 +48,7 @@ export function PortsView() {
       <ErrorBanner error={actionError ?? error} />
 
       <footer className="statusbar">
-        <span>{t.plural("ports.count", visiblePorts.length)}</span>
+        <span>{ports && t.plural("ports.count", visiblePorts.length)}</span>
         {systemCount > 0 && (
           <label className="checkbox">
             <input type="checkbox" checked={hideSystem} onChange={(event) => setHideSystem(event.target.checked)} />

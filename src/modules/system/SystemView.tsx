@@ -7,7 +7,7 @@ import { useTranslator } from "../../lib/preferences";
 import { useTransientError } from "../../lib/useTransientError";
 import { setTrayMetrics, trayMetrics, type AppUsage, type TrayMetrics } from "./api";
 import { AppRow } from "./AppRow";
-import { formatBytes, formatPercent, formatRate, formatUptime } from "./format";
+import { formatBytes, formatMemory, formatPercent, formatRate, formatUptime } from "./format";
 import { MetricCard, Sparkline, UsageBar } from "./MetricCard";
 import type { Tone } from "./tone";
 import { HISTORY_LENGTH, useSystemSnapshot } from "./useSystemSnapshot";
@@ -63,10 +63,10 @@ export function SystemView() {
           </MetricCard>
           <MetricCard
             label={t("system.memory")}
-            value={formatBytes(metrics.memoryUsed)}
+            value={formatMemory(metrics.memoryUsed)}
             detail={
               <>
-                / {formatBytes(metrics.memoryTotal)} ·{" "}
+                / {formatMemory(metrics.memoryTotal)} ·{" "}
                 <span className={`pressure ${PRESSURE_TONES[metrics.memoryPressure]}`}>
                   {t(`system.pressure.${metrics.memoryPressure}`)}
                 </span>
