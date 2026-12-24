@@ -124,7 +124,7 @@ Hoàng chọn ngày 2026-12-24: đủ năm module như bản Mac, chung kho mã,
 | W3 | Năm module chạy trên Windows, có bằng chứng từng phần | ⬜ |
 | W4 | Giao diện Windows không còn chữ hay phím của Mac, đủ Anh và Việt, sáng và tối | ⬜ |
 | W5 | Cập nhật trong app chạy, gói bị sửa thì bị từ chối | ⬜ |
-| W6 | Bản Mac không đổi hành vi sau khi tách lõi | ⬜ |
+| W6 | Bản Mac không đổi hành vi sau khi tách lõi | ⬜ Bản đóng gói đã qua lại kịch bản thử ngày 24/12/2026: năm module, đồng ý trước khi dịch, CSP, từ chối gói bị sửa, cập nhật, gỡ sạch, mất mạng. Còn mở: phần cần quyền Trợ năng (icon bôi đen, dán nhanh, khoá bàn phím), thử trên bản 1.1.0 |
 | W7 | Hoàng thử tay trên máy Windows thật | ⬜ |
 
 ## 7. Rủi ro và chi phí
