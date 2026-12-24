@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
@@ -63,6 +63,41 @@ function checkReady({ version, updater }) {
   if (updater.dangerousInsecureTransportProtocol) fail("updates must use https");
 }
 
+function askPassword() {
+  const script = 'read -rsp "Password of the update signing key: " password && echo >&2 && printf %s "$password"';
+  return execFileSync("/bin/bash", ["-c", script], { encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] });
+}
+
+function keyId(encoded) {
+  const [, payload] = Buffer.from(encoded, "base64").toString("utf8").split("\n");
+  return Buffer.from(payload, "base64").subarray(2, 10).toString("hex");
+}
+
+function checkSigningKey(pubkey, signingEnv) {
+  const folder = mkdtempSync(join(tmpdir(), "devkit-release-"));
+  const sample = join(folder, "sample");
+  writeFileSync(sample, "sample");
+  try {
+    execFileSync("pnpm", ["tauri", "signer", "sign", sample], {
+      stdio: "ignore",
+      env: {
+        ...process.env,
+        TAURI_SIGNING_PRIVATE_KEY: undefined,
+        TAURI_SIGNING_PRIVATE_KEY_PATH: signingEnv.TAURI_SIGNING_PRIVATE_KEY,
+        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: signingEnv.TAURI_SIGNING_PRIVATE_KEY_PASSWORD,
+      },
+    });
+    if (keyId(readFileSync(`${sample}.sig`, "utf8")) !== keyId(pubkey)) {
+      fail("the signing key does not match plugins.updater.pubkey, so installed copies would refuse this update");
+    }
+  } catch (error) {
+    if (error.code || error.status) fail("the update signing key could not be opened. Check its path and password");
+    throw error;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
 function checkBundle(app, executable) {
   read("codesign", ["--verify", "--deep", "--strict", app]);
   const requirement = read("codesign", ["-d", "-r-", app]);
@@ -85,6 +120,12 @@ const config = mergedConfig();
 const { productName, version, updater } = config;
 checkReady(config);
 
+const signingEnv = {
+  TAURI_SIGNING_PRIVATE_KEY: resolve(process.env.TAURI_SIGNING_PRIVATE_KEY),
+  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? askPassword(),
+};
+checkSigningKey(updater.pubkey, signingEnv);
+
 if (!options["skip-checks"]) {
   run("pnpm", ["check"]);
   run("node", ["scripts/third-party-licenses.mjs"]);
@@ -96,7 +137,13 @@ const configArgs = rehearsal ? ["--config", resolve(options.config)] : [];
 run(
   "pnpm",
   ["tauri", "build", "--config", '{"bundle":{"createUpdaterArtifacts":true}}', ...configArgs],
-  { APPLE_SIGNING_IDENTITY: identity, RUSTFLAGS: `--remap-path-prefix=${homedir()}=~` },
+  {
+    ...signingEnv,
+    APPLE_SIGNING_IDENTITY: identity,
+    RUSTFLAGS: `--remap-path-prefix=${homedir()}=~`,
+    // Outside CI, Tauri scripts Finder to arrange the disk image, which needs permission to control Finder.
+    CI: "true",
+  },
 );
 
 const targetDir = process.env.CARGO_TARGET_DIR ?? "src-tauri/target";
