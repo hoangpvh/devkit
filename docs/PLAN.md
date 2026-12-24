@@ -1,0 +1,152 @@
+# Kế hoạch đưa DevKit lên 1.0
+
+Cập nhật: 24/12/2026. Trạng thái từng mục nằm ở [phần 8](#8-checklist-production).
+
+## 1. Mục tiêu
+
+Một người lạ tải DevKit 1.0 về máy Mac, cài được, hiểu vì sao app xin quyền, dùng được mọi module và nhận được bản cập nhật tiếp theo. App có người bảo trì: mỗi bản phát hành có số phiên bản, changelog, test chạy tự động và cách báo lỗi.
+
+Không gọi là "đã phát hành" khi chưa tải bản công khai về và thử lại từ đầu.
+
+## 2. Hiện trạng 0.1.0
+
+Tauri 2.13, React 19, Rust edition 2024, khoảng 7.100 dòng. 34 test Rust đều qua, chưa có test giao diện. Đọc mã nguồn thấy các vấn đề sau, xếp theo mức ảnh hưởng tới người dùng:
+
+| # | Vấn đề | Hậu quả |
+|---|---|---|
+| V1 | Dịch bằng cách "copy tạm" chỉ lưu lại chữ hoặc ảnh. Clipboard đang chứa file, hoặc mật khẩu được đánh dấu bí mật, thì không trả lại được | Mất nội dung người dùng vừa copy |
+| V2 | Chữ bôi đen được gửi tới MyMemory mà không báo trước. Chạm Shift khi icon đang hiện cũng gửi | Lộ dữ liệu ngoài ý muốn |
+| V3 | Tắt module Dịch thì icon bôi đen và phím tắt vẫn chạy | Công tắc không làm đúng điều nó nói |
+| V4 | Trạng thái "tắt ghi clipboard" do giao diện gửi xuống sau khi mở app. Trước lúc đó backend vẫn ghi | Ghi lịch sử dù đã tắt |
+| V5 | `clipboard.json` ghi đè trực tiếp, đọc lỗi thì coi như rỗng | Mất điện giữa lúc ghi là mất lịch sử và mục ghim |
+| V6 | File lịch sử tạo với quyền mặc định, ảnh không giới hạn kích thước, không giới hạn tổng dung lượng | User khác trên máy có thể đọc, ổ đĩa phình dần |
+| V7 | `csp: null`, quyền mở URL rộng, có quyền `reveal-item-in-dir` không dùng tới | Lỗ hổng giao diện sẽ có nhiều quyền hơn cần thiết |
+| V8 | Gọi MyMemory không có thời gian chờ tối đa | Mạng treo thì bảng dịch quay mãi |
+| V9 | Chỉ có tiếng Việt, kể cả thông báo lỗi từ Rust | Người ngoài Việt Nam không dùng được |
+| V10 | Không có màn hình lần đầu mở. App không có icon Dock nên mở xong không thấy gì | Người mới tưởng app hỏng |
+
+## 3. Phạm vi 1.0
+
+**Có trong 1.0**
+
+- macOS 13 trở lên, chip Apple Silicon.
+- Năm module: Ports, Hệ thống, Clipboard, Dịch, Tiện ích (khoá bàn phím, giữ máy thức).
+- Giao diện tiếng Anh và tiếng Việt, tự chọn theo máy, đổi được trong Cài đặt.
+- Màn hình lần đầu mở: DevKit nằm ở đâu, quyền Trợ năng dùng để làm gì, dữ liệu lưu ở đâu.
+- Hỏi đồng ý trước khi gửi chữ đầu tiên tới dịch vụ dịch. Backend chặn, không chỉ giao diện.
+- Tự kiểm tra bản mới, người dùng bấm mới cài. Gói cập nhật có chữ ký.
+- README tiếng Anh, changelog, trang quyền riêng tư, trang tải về.
+
+**Không có trong 1.0**
+
+| Bỏ ra | Lý do |
+|---|---|
+| Bản Windows | Xem phần 6 |
+| Mac Intel | Không có máy Intel để thử khoá bàn phím và đọc chữ bôi đen. Rosetta không đủ để nói là đã thử |
+| Mac App Store | Sandbox chặn việc tắt tiến trình, đọc chữ bôi đen và chặn bàn phím |
+| Dịch trên máy bằng framework Translation của Apple | Riêng tư hơn hẳn, nhưng cần cầu nối Swift và macOS mới. Ứng viên số một cho 1.1 |
+| Đồng bộ, tài khoản, thống kê sử dụng | Không cần cho mục tiêu, và trái với lời hứa về quyền riêng tư |
+| Mã hoá lịch sử clipboard | 1.0 dùng quyền file 0600 và FileVault của máy. Mã hoá bằng khoá trong Keychain để xét ở 1.x |
+
+## 4. Các giai đoạn
+
+### Giai đoạn 1. Nền tảng
+Git, `.gitignore`, kiểm tra bí mật và dữ liệu cá nhân, ESLint, kiểm tra kiểu, `rustfmt`, `clippy`, test giao diện bằng Vitest, file CI cho GitHub Actions.
+Xong khi: một lệnh `pnpm check` chạy hết và qua.
+
+### Giai đoạn 2. Gia cố
+Sửa V1 đến V8. CSP chặt, hardened runtime, quyền Tauri tối thiểu, sao lưu nguyên vẹn clipboard, ghi file an toàn, giới hạn dung lượng, cổng đồng ý trước khi dịch.
+Xong khi: mỗi lỗi có test hoặc bước kiểm tra trên app đã đóng gói.
+
+### Giai đoạn 3. Chất lượng
+Sửa V9, V10. Trạng thái lỗi và trạng thái rỗng cho mọi module. Đo CPU và bộ nhớ, ghi vào `docs/PERFORMANCE.md`.
+Xong khi: đổi ngôn ngữ không còn chữ sót, số đo có cách đo lại được.
+
+### Giai đoạn 4. Phân phối
+Ký, cập nhật tự động, quy trình phát hành theo số phiên bản, changelog. Chi tiết ở phần 5.
+Xong khi: bản N cập nhật được lên N+1 bằng gói có chữ ký, và gói bị sửa thì bị từ chối.
+
+### Giai đoạn 5. Hiện diện công khai
+README tiếng Anh kèm ảnh chụp thật, giấy phép, trang quyền riêng tư, trang tải về.
+Xong khi: nội dung chỉ nói điều đã kiểm chứng.
+
+### Giai đoạn 6. Phát hành
+Tạo kho công khai, chạy CI, đăng bản phát hành, tải về từ địa chỉ công khai, cài mới, thử từng module, thử cập nhật.
+Xong khi: mọi mục ở phần 8 đã đạt, hoặc còn mở và ghi rõ lý do.
+
+## 5. Ký và phân phối
+
+macOS cần hai thứ khác nhau: chữ ký của app, và việc Apple kiểm tra (notarization).
+
+| | A. Apple Developer Program | B. Tự ký, không notarize |
+|---|---|---|
+| Chi phí | 99 USD mỗi năm | 0 |
+| Người dùng thấy | Hộp thoại "tải từ Internet" rồi mở | macOS chặn. Phải vào Cài đặt hệ thống, Quyền riêng tư & Bảo mật, bấm "Vẫn mở" và nhập mật khẩu |
+| Quyền Trợ năng sau khi cập nhật | Giữ nguyên | Giữ nguyên nếu mọi bản ký bằng cùng một chứng chỉ |
+| Phù hợp | Người lạ | Người dùng rành kỹ thuật |
+
+Đề xuất A nếu muốn người lạ cài thoải mái. Nếu chọn B, dùng chứng chỉ tự ký cố định chứ không dùng ad-hoc: chữ ký ad-hoc gắn với từng bản build, nên mỗi lần cập nhật sẽ mất quyền Trợ năng. Đã kiểm tra bằng `codesign -d -r-`: bản ký bằng `DevKit Local` có yêu cầu nhận dạng theo chứng chỉ, bản ad-hoc theo `cdhash`. Chuyển từ B sang A sau này thì người dùng phải cấp lại quyền Trợ năng một lần.
+
+Kho mã và bản tải đặt trên GitHub Releases. App đọc `latest.json` từ bản phát hành mới nhất. Gói cập nhật ký bằng khoá riêng của Tauri, độc lập với chữ ký Apple. Mất khoá này thì không cập nhật được cho người đã cài, nên phải có bản sao lưu ngoài máy.
+
+## 6. Bản Windows
+
+Đề xuất: để sau 1.0, rồi đưa vào cùng kho mã và dùng chung phần lõi.
+
+- Phần giống nhau thật sự: luật lịch sử clipboard, chia đoạn và gọi MyMemory, giao diện bảng clipboard và bảng dịch. Phần này tách thành crate `devkit-core` và các component dùng chung.
+- Phần khác nhau hoàn toàn: đọc chữ bôi đen, theo dõi chuột và phím, cửa sổ nổi, clipboard hệ thống. Giữ riêng theo hệ điều hành.
+- Không làm trước 1.0 vì mỗi thay đổi ở lõi sẽ phải thử trên hai hệ, trong khi chưa có quy trình phát hành nào chạy ổn. Bản Windows còn cần chứng chỉ ký riêng để không bị SmartScreen cảnh báo.
+
+## 7. Rủi ro và chi phí
+
+| Rủi ro | Cách xử lý |
+|---|---|
+| MyMemory lưu lâu dài mọi đoạn gửi lên và có thể chia sẻ với đối tác (theo điều khoản của họ) | Nói thẳng trong hộp đồng ý và trang quyền riêng tư. Khuyên không dịch nội dung mật |
+| MyMemory đổi hạn mức hoặc ngừng | Lỗi rõ ràng, tắt được module, 1.1 xét dịch trên máy |
+| Tên "DevKit" chung chung, khó tìm, dễ trùng | Quyết định trước khi phát hành. Đổi tên sau khi có người dùng tốn công hơn nhiều |
+| Mã định danh `com.phamhoang.devkit` | Đổi sau phát hành sẽ mất dữ liệu và quyền đã cấp. Chốt trước 1.0 |
+| Mất khoá ký cập nhật | Sao lưu ở hai nơi, ghi trong `docs/RELEASING.md` |
+| macOS mới làm hỏng cửa sổ nổi (đang dùng API riêng của macOS) | Thử mỗi bản macOS lớn, giữ kiểm tra an toàn đã có trong `panel.rs` |
+| Tính năng nhạy cảm (theo dõi phím, chặn bàn phím) khiến người dùng nghi ngờ | Mã nguồn mở, giải thích từng quyền, tắt được từng module |
+
+| Chi phí | Số tiền |
+|---|---|
+| Apple Developer Program | 99 USD mỗi năm, tuỳ chọn |
+| GitHub công khai, Releases, Actions, Pages | 0 |
+| Tên miền | Đã có `hoangworks.io.vn`. Trang tải có thể dùng tên miền con, cần sửa DNS |
+| MyMemory | 0, hạn mức tính theo từng người dùng |
+
+## 8. Checklist "production"
+
+Ký hiệu: ✅ đã kiểm chứng, ⬜ chưa, ⏸ chờ quyết định của Hoàng.
+
+**Mã nguồn**
+- ⬜ P1. Kho Git không chứa bí mật, dữ liệu cá nhân hay phần mềm của người khác
+- ⬜ P2. Lint, kiểm tra kiểu, test Rust và test giao diện đều qua bằng một lệnh
+- ⏸ P3. CI chạy qua trên GitHub
+
+**An toàn và riêng tư**
+- ⬜ S1. CSP chặt hoạt động trên bản đóng gói, không có lỗi vi phạm
+- ⬜ S2. Hardened runtime bật, mọi module vẫn chạy
+- ⬜ S3. Không có chữ nào rời máy trước khi người dùng đồng ý
+- ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật
+- ⬜ S5. Lịch sử clipboard: quyền file 0600, có giới hạn, xoá hết được, bỏ qua app được chọn
+- ⬜ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app
+
+**Trải nghiệm**
+- ⬜ U1. Người mới hiểu DevKit ở đâu và vì sao cần quyền Trợ năng
+- ⬜ U2. Không cấp quyền thì phần còn lại vẫn dùng được, chỗ cần quyền nói rõ
+- ⬜ U3. Tiếng Anh và tiếng Việt đầy đủ
+- ⬜ U4. CPU và bộ nhớ đã đo và ghi lại
+
+**Phân phối**
+- ⏸ D1. Chọn cách ký, và nếu chọn A thì bản tải về đã notarize
+- ⬜ D2. Cập nhật từ bản N lên N+1 chạy được
+- ⬜ D3. Gói cập nhật bị sửa thì bị từ chối
+- ⏸ D4. Khoá ký cập nhật chính thức do Hoàng tạo và sao lưu
+- ⏸ D5. Giấy phép, tên sản phẩm đã chốt
+
+**Phát hành**
+- ⏸ R1. Bản tải từ địa chỉ công khai cài được trên tài khoản hoặc máy chưa từng có DevKit
+- ⏸ R2. Từng module đã thử trên bản tải về đó
+- ⏸ R3. Bản công khai nhận được bản cập nhật công khai kế tiếp
