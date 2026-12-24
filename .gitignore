@@ -26,6 +26,7 @@ dist-ssr
 # Built installers
 installers
 /release
+/e2e-results
 
 # Signing material and local configuration
 *.key
