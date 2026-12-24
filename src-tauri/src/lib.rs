@@ -1,4 +1,5 @@
 mod bubble;
+mod clock;
 mod error;
 mod floating;
 mod modules;

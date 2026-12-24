@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use super::apps::{self, AppInfo};
 use super::pasteboard::{self, Content};
 use super::{paste, storage};
+use crate::clock::now_ms;
 use crate::error::{AppResult, ErrorCode};
 use crate::{floating, permissions, preferences};
 
@@ -277,7 +278,7 @@ fn watch_pasteboard(app: AppHandle) {
         let Some(captured) = pasteboard::read().and_then(|content| capture(&state, content, source)) else {
             continue;
         };
-        let recorded = state.history.lock().unwrap().record(captured, now_millis());
+        let recorded = state.history.lock().unwrap().record(captured, now_ms() as i64);
         if recorded {
             persist_and_notify(&app, &state);
         }
@@ -332,10 +333,6 @@ fn persist_and_notify(app: &AppHandle, state: &ClipboardState) {
     }
     remove_orphan_images(state);
     let _ = app.emit(CHANGED_EVENT, ());
-}
-
-fn now_millis() -> i64 {
-    chrono::Utc::now().timestamp_millis()
 }
 
 fn write_item(state: &ClipboardState, id: u64, plain_only: bool) -> AppResult<()> {

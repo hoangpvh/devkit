@@ -1,11 +1,12 @@
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::clock::now_ms;
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::tray::{self, TitleSlot};
 
@@ -31,10 +32,6 @@ pub struct AwakeStatus {
     active: bool,
     keep_display_on: bool,
     ends_at_ms: Option<u64>,
-}
-
-fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
 fn status(state: &AwakeState) -> AwakeStatus {

@@ -3,11 +3,12 @@ use std::ptr;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::clock::now_ms;
 use crate::error::{AppResult, ErrorCode};
 use crate::{panel, permissions};
 
@@ -115,10 +116,6 @@ pub struct KeylockState {
 pub struct KeylockStatus {
     locked: bool,
     unlocks_at_ms: Option<u64>,
-}
-
-fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64)
 }
 
 fn status(state: &KeylockState) -> KeylockStatus {

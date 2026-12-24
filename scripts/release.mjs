@@ -1,0 +1,145 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import process from "node:process";
+import { parseArgs } from "node:util";
+
+const UPDATER_PLATFORM = "darwin-aarch64";
+const LOCAL_IDENTITY = "DevKit Local";
+const LICENSES = "src-tauri/resources/THIRD-PARTY-LICENSES.txt";
+
+const { values: options } = parseArgs({
+  options: { config: { type: "string" }, "skip-checks": { type: "boolean", default: false } },
+});
+const rehearsal = Boolean(options.config);
+
+const run = (command, args, env = {}) =>
+  execFileSync(command, args, { stdio: "inherit", env: { ...process.env, ...env } });
+const read = (command, args) =>
+  execFileSync(command, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 }).trim();
+
+function fail(message) {
+  console.error(`\nRelease stopped: ${message}`);
+  process.exit(1);
+}
+
+function mergedConfig() {
+  const base = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
+  const override = rehearsal ? JSON.parse(readFileSync(options.config, "utf8")) : {};
+  const packageVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+  return {
+    productName: override.productName ?? base.productName,
+    version: override.version ?? packageVersion,
+    updater: { ...base.plugins.updater, ...override.plugins?.updater },
+  };
+}
+
+function changelogFor(version) {
+  const sections = readFileSync("CHANGELOG.md", "utf8").split(/^## /m).slice(1);
+  const section = sections.find((text) => text.startsWith(`${version} `) || text.startsWith(`${version}\n`));
+  return section?.split("\n").slice(1).join("\n").trim();
+}
+
+function checkReady({ version, updater }) {
+  if (process.arch !== "arm64" || process.platform !== "darwin") fail("build on a Mac with Apple silicon");
+  const cargoVersion = readFileSync("src-tauri/Cargo.toml", "utf8").match(/^version = "(.+)"/m)?.[1];
+  const packageVersion = JSON.parse(readFileSync("package.json", "utf8")).version;
+  if (cargoVersion !== packageVersion) fail(`Cargo.toml says ${cargoVersion}, package.json says ${packageVersion}`);
+  if (!updater.pubkey || updater.endpoints.length === 0) {
+    fail("the updater has no public key or address, so people who install this build could never update it");
+  }
+  if (!process.env.TAURI_SIGNING_PRIVATE_KEY && !process.env.TAURI_SIGNING_PRIVATE_KEY_PATH) {
+    fail("set TAURI_SIGNING_PRIVATE_KEY_PATH to the update signing key");
+  }
+  if (rehearsal) return;
+  if (read("git", ["status", "--porcelain"])) fail("commit or discard local changes first");
+  if (!changelogFor(version)) fail(`CHANGELOG.md has no section for ${version}`);
+  if (updater.dangerousInsecureTransportProtocol) fail("updates must use https");
+}
+
+function checkBundle(app, executable) {
+  read("codesign", ["--verify", "--deep", "--strict", app]);
+  const requirement = read("codesign", ["-d", "-r-", app]);
+  if (requirement.includes("cdhash")) {
+    fail("the app is signed ad hoc, so every update would lose the Accessibility permission");
+  }
+  if (readFileSync(executable).includes(homedir())) fail("the executable contains paths from this computer");
+}
+
+function isNotarized(app) {
+  try {
+    read("spctl", ["--assess", "--type", "execute", app]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const config = mergedConfig();
+const { productName, version, updater } = config;
+checkReady(config);
+
+if (!options["skip-checks"]) {
+  run("pnpm", ["check"]);
+  run("node", ["scripts/third-party-licenses.mjs"]);
+  if (!rehearsal && read("git", ["status", "--porcelain", LICENSES])) fail(`commit the updated ${LICENSES}`);
+}
+
+const identity = process.env.APPLE_SIGNING_IDENTITY ?? LOCAL_IDENTITY;
+const configArgs = rehearsal ? ["--config", resolve(options.config)] : [];
+run(
+  "pnpm",
+  ["tauri", "build", "--config", '{"bundle":{"createUpdaterArtifacts":true}}', ...configArgs],
+  { APPLE_SIGNING_IDENTITY: identity, RUSTFLAGS: `--remap-path-prefix=${homedir()}=~` },
+);
+
+const targetDir = process.env.CARGO_TARGET_DIR ?? "src-tauri/target";
+const bundles = join(targetDir, "release/bundle");
+const app = join(bundles, "macos", `${productName}.app`);
+checkBundle(app, join(app, "Contents/MacOS/devkit"));
+
+const output = join("release", `v${version}`);
+rmSync(output, { recursive: true, force: true });
+mkdirSync(output, { recursive: true });
+
+const assetName = productName.replaceAll(" ", "-");
+const archive = `${assetName}_${version}_aarch64.app.tar.gz`;
+cpSync(join(bundles, "macos", `${productName}.app.tar.gz`), join(output, archive));
+const image = join(bundles, "dmg", `${productName}_${version}_aarch64.dmg`);
+if (existsSync(image)) cpSync(image, join(output, `${assetName}_${version}_aarch64.dmg`));
+
+const downloads = updater.endpoints[0].replace(/latest\/download\/latest\.json$/, `download/v${version}`);
+const address = downloads.endsWith("latest.json") ? downloads.replace(/\/latest\.json$/, "") : downloads;
+writeFileSync(
+  join(output, "latest.json"),
+  `${JSON.stringify(
+    {
+      version,
+      notes: changelogFor(version) ?? "",
+      pub_date: new Date().toISOString(),
+      platforms: {
+        [UPDATER_PLATFORM]: {
+          signature: readFileSync(join(bundles, "macos", `${productName}.app.tar.gz.sig`), "utf8"),
+          url: `${address}/${archive}`,
+        },
+      },
+    },
+    null,
+    2,
+  )}\n`,
+);
+
+const sums = readdirSync(output)
+  .sort()
+  .map((name) => `${createHash("sha256").update(readFileSync(join(output, name))).digest("hex")}  ${name}`);
+writeFileSync(join(output, "SHA256SUMS.txt"), `${sums.join("\n")}\n`);
+
+console.log(`\n${output}\n${sums.join("\n")}`);
+console.log(
+  isNotarized(app)
+    ? "\nNotarized: people can open the download normally."
+    : "\nNot notarized: macOS blocks the first launch until people choose Open Anyway in System Settings.",
+);
+console.log("\nNothing was uploaded. docs/RELEASING.md has the publishing steps.");

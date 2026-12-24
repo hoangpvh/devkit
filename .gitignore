@@ -25,6 +25,7 @@ dist-ssr
 
 # Built installers
 installers
+/release
 
 # Signing material and local configuration
 *.key
