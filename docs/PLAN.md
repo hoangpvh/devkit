@@ -143,7 +143,7 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 - ✅ S1. CSP chặt hoạt động trên bản đóng gói. *Bản thử: cả 5 cửa sổ không có vi phạm nào ngoài hai phép thử cố ý (script nội tuyến và gọi ra ngoài), cả hai đều bị chặn*
 - ✅ S2. Hardened runtime bật, mọi module vẫn chạy. *Bản thử: Ports, Hệ thống, Clipboard, Dịch, đọc to, giữ máy thức, mở cùng máy. Bản 1.0.0 tải từ trang công khai, có quyền Trợ năng: Hoàng xác nhận dịch chữ bôi đen, dán nhanh và khoá bàn phím chạy được*
 - ✅ S3. Không có chữ nào rời máy trước khi người dùng đồng ý. *Bản thử: backend trả lỗi `consentRequired`, sau khi đồng ý thì dịch được*
-- ⬜ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật. *Test Rust với clipboard riêng đã qua. Hoàng báo file vẫn dán được sau khi dịch, nhưng lịch sử của 1.0.0 không có lần copy nào từ Finder, nên còn mở: thử lại trên 1.0.1*
+- ✅ S4. Dịch bằng "copy tạm" trả lại nguyên vẹn clipboard, gồm file và nội dung bí mật. *Bản 1.0.1 trên máy của Hoàng: file copy từ Finder bị thay trong 14 ms khi dịch rồi trở lại, đoạn chữ copy tạm không vào lịch sử. Nội dung bí mật: test Rust với clipboard riêng*
 - ✅ S5. Lịch sử clipboard: quyền file 0600, có giới hạn, xoá hết được, bỏ qua app được chọn. *Bản thử: file 0600, thư mục 0700, xoá hết thì ảnh cũng mất khỏi đĩa. Giới hạn và app bị bỏ qua: test Rust*
 - ✅ S6. Tắt module là ngừng thật, kể cả ngay sau khi mở app. *Bản thử: phím tắt được nhả ra, giữ máy thức dừng theo. Ghi clipboard và icon bôi đen: test Rust*
 
@@ -167,8 +167,7 @@ Mức chất lượng Hoàng đặt ra ngày 24/12/2026: chuyên nghiệp và ho
 
 ### Còn phải thử tay
 
-1. Dịch trong app không cho đọc chữ bôi đen, khi clipboard đang chứa một file vừa copy từ Finder. File phải dán lại được.
-2. Bật "Mở cùng macOS", đăng xuất rồi đăng nhập lại. Bản thử đã xác nhận mục này được ghi và được gỡ đúng.
-3. Mở Ports, Hệ thống và bật giữ máy thức trên bản tải về. Bản thử đã qua cả ba.
-4. Mở "Giấy phép mã nguồn mở" trong Cài đặt.
-5. Cài trên một máy hoặc tài khoản macOS chưa từng có DevKit.
+1. Mở Ports, Hệ thống và bật giữ máy thức trên bản tải về. Bản thử đã qua cả ba.
+2. Mở "Giấy phép mã nguồn mở" trong Cài đặt.
+3. Bật "Mở cùng macOS", đăng xuất rồi đăng nhập lại. Bản thử đã xác nhận mục này được ghi và được gỡ đúng.
+4. Cài trên một máy hoặc tài khoản macOS chưa từng có DevKit.
