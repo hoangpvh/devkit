@@ -7,6 +7,7 @@ import { usePreferences } from "../lib/preferences";
 import {
   acceleratorFromEvent,
   formatAccelerator,
+  isModifierKey,
   listShortcuts,
   resetShortcuts,
   setShortcut,
@@ -27,14 +28,14 @@ export function ShortcutSettings() {
   const [error, setError] = useState<AppError | null>(null);
 
   useEffect(() => {
-    listShortcuts().then(setBindings);
+    void listShortcuts().then(setBindings);
   }, [preferences.disabledModules]);
 
   useEffect(() => {
     if (!recording) return;
-    suspendShortcuts(true);
+    void suspendShortcuts(true);
     return () => {
-      suspendShortcuts(false);
+      void suspendShortcuts(false);
     };
   }, [recording]);
 
@@ -54,10 +55,14 @@ export function ShortcutSettings() {
       setRecording(null);
       return;
     }
-    const accelerator = acceleratorFromEvent(event);
-    if (!accelerator) return;
+    if (isModifierKey(event)) return;
     setRecording(null);
-    applyChange(setShortcut(action, accelerator));
+    const accelerator = acceleratorFromEvent(event);
+    if (!accelerator) {
+      setError({ code: "shortcutInvalid" });
+      return;
+    }
+    void applyChange(setShortcut(action, accelerator));
   }
 
   return (

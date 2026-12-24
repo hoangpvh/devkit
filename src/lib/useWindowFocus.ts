@@ -7,7 +7,7 @@ export function useWindowFocus(onChange: (focused: boolean) => void) {
   useEffect(() => {
     const unlisten = getCurrentWindow().onFocusChanged(({ payload: focused }) => handleChange(focused));
     return () => {
-      unlisten.then((dispose) => dispose());
+      void unlisten.then((dispose) => dispose());
     };
   }, []);
 }

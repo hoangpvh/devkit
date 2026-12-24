@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { ErrorBanner } from "../../components/ErrorText";
+import { ErrorBanner, ErrorText } from "../../components/ErrorText";
 import { Segmented } from "../../components/Segmented";
-import { toAppError } from "../../lib/errors";
 import { useTranslator } from "../../lib/preferences";
 import { useTransientError } from "../../lib/useTransientError";
 import { setTrayMetrics, trayMetrics, type AppUsage, type TrayMetrics } from "./api";
@@ -29,11 +28,11 @@ export function SystemView() {
   const { snapshot, cpuHistory, error, refresh } = useSystemSnapshot();
   const [sortKey, setSortKey] = useState<SortKey>("cpu");
   const [query, setQuery] = useState("");
-  const [actionError, setActionError] = useTransientError();
+  const { error: actionError, setError: setActionError, attempt } = useTransientError();
   const [tray, setTray] = useState<TrayMetrics | null>(null);
 
   useEffect(() => {
-    trayMetrics().then(setTray);
+    void trayMetrics().then(setTray);
   }, []);
 
   const visibleApps = useMemo(() => {
@@ -49,7 +48,7 @@ export function SystemView() {
     if (!tray) return;
     const next = { ...tray, [key]: !tray[key] };
     setTray(next);
-    setTrayMetrics(next).catch((reason) => setActionError(toAppError(reason)));
+    void attempt(setTrayMetrics(next));
   }
 
   const metrics = snapshot?.metrics;
@@ -63,10 +62,10 @@ export function SystemView() {
           </MetricCard>
           <MetricCard
             label={t("system.memory")}
-            value={formatMemory(metrics.memoryUsed)}
+            value={formatMemory(t, metrics.memoryUsed)}
             detail={
               <>
-                / {formatMemory(metrics.memoryTotal)} ·{" "}
+                {t("system.ofTotal", { size: formatMemory(t, metrics.memoryTotal) })} ·{" "}
                 <span className={`pressure ${PRESSURE_TONES[metrics.memoryPressure]}`}>
                   {t(`system.pressure.${metrics.memoryPressure}`)}
                 </span>
@@ -80,19 +79,21 @@ export function SystemView() {
           </MetricCard>
           <MetricCard
             label={t("system.disk")}
-            value={t("system.free", { size: formatBytes(metrics.diskTotal - metrics.diskUsed) })}
-            detail={`${formatBytes(metrics.diskUsed)} / ${formatBytes(metrics.diskTotal)}`}
+            value={t("system.free", { size: formatBytes(t, metrics.diskTotal - metrics.diskUsed) })}
+            detail={t("system.ofTotal", { size: formatBytes(t, metrics.diskTotal) })}
           >
             <UsageBar percent={percentOf(metrics.diskUsed, metrics.diskTotal)} />
           </MetricCard>
           <MetricCard
             label={t("system.network")}
-            value={`↓ ${formatRate(metrics.networkDownPerSec)}`}
-            detail={`↑ ${formatRate(metrics.networkUpPerSec)}`}
+            value={`↓ ${formatRate(t, metrics.networkDownPerSec)}`}
+            detail={`↑ ${formatRate(t, metrics.networkUpPerSec)}`}
           />
         </div>
       ) : (
-        <div className="metric-grid placeholder" />
+        <div className="metric-grid placeholder">
+          {error ? <ErrorText error={error} onRetry={refresh} /> : <p className="muted">{t("system.measuring")}</p>}
+        </div>
       )}
 
       <div className="toolbar">
@@ -121,10 +122,10 @@ export function SystemView() {
         {snapshot && visibleApps.length === 0 && <li className="empty">{t("system.noMatch")}</li>}
       </ul>
 
-      <ErrorBanner error={actionError ?? error} />
+      <ErrorBanner error={actionError ?? (snapshot && error)} />
 
       <footer className="statusbar">
-        <span>{metrics ? t("system.uptime", { uptime: formatUptime(t, metrics.uptimeSecs) }) : t("system.measuring")}</span>
+        <span>{metrics ? t("system.uptime", { uptime: formatUptime(t, metrics.uptimeSecs) }) : ""}</span>
         {tray && (
           <span className="tray-toggles">
             {t("system.menuBar")}

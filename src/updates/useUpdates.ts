@@ -13,6 +13,15 @@ export interface AvailableUpdate {
 
 export type UpdateStage = "idle" | "checking" | "current" | "installing";
 
+/** Builds without an update address, such as development builds, can't look for updates. */
+export function useUpdatesSupported(): boolean {
+  const [supported, setSupported] = useState(false);
+  useEffect(() => {
+    void invoke<boolean>("updates_supported").then(setSupported);
+  }, []);
+  return supported;
+}
+
 export function useUpdates() {
   const [update, setUpdate] = useState<AvailableUpdate | null>(null);
   const [stage, setStage] = useState<UpdateStage>("idle");
@@ -20,7 +29,7 @@ export function useUpdates() {
   const [error, setError] = useState<AppError | null>(null);
 
   useEffect(() => {
-    invoke<AvailableUpdate | null>("updates_found").then(setUpdate);
+    void invoke<AvailableUpdate | null>("updates_found").then(setUpdate);
   }, []);
   useTauriEvent<AvailableUpdate>(AVAILABLE_EVENT, setUpdate);
   useTauriEvent<number | null>(PROGRESS_EVENT, setProgress);

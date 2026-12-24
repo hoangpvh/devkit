@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { Power } from "lucide-react";
+import { ErrorText } from "../components/ErrorText";
 import { Toggle } from "../components/Toggle";
 import { usePreferences, type ModuleId } from "../lib/preferences";
+import { useTransientError } from "../lib/useTransientError";
 import { modules } from "../modules/registry";
 import type { useUpdates } from "../updates/useUpdates";
+import { AboutSettings } from "./AboutSettings";
 import { LanguagePicker } from "./LanguagePicker";
 import { PrivacySettings } from "./PrivacySettings";
 import { ShortcutSettings } from "./ShortcutSettings";
@@ -50,8 +53,9 @@ export function SettingsView({ updates }: { updates: ReturnType<typeof useUpdate
       </section>
 
       <UpdateSettings updates={updates} />
+      <AboutSettings />
 
-      <button className="quit-button" onClick={() => invoke("quit_app")}>
+      <button className="quit-button" onClick={() => void invoke("quit_app")}>
         <Power size={14} /> {t("settings.quit")}
       </button>
     </div>
@@ -61,6 +65,7 @@ export function SettingsView({ updates }: { updates: ReturnType<typeof useUpdate
 function LaunchAtLogin() {
   const { t } = usePreferences();
   const [launchAtLogin, setLaunchAtLogin] = useState(false);
+  const { error, attempt } = useTransientError();
 
   useEffect(() => {
     isEnabled()
@@ -68,15 +73,14 @@ function LaunchAtLogin() {
       .catch(() => setLaunchAtLogin(false));
   }, []);
 
-  async function toggle(next: boolean) {
-    await (next ? enable() : disable());
-    setLaunchAtLogin(await isEnabled());
+  function toggle(next: boolean) {
+    void attempt((next ? enable() : disable()).then(isEnabled).then(setLaunchAtLogin));
   }
 
   return (
     <Toggle
       label={t("settings.launchAtLogin")}
-      hint={t("settings.launchAtLoginHint")}
+      hint={error ? <ErrorText error={error} /> : t("settings.launchAtLoginHint")}
       checked={launchAtLogin}
       onChange={toggle}
     />

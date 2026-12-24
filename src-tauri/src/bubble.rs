@@ -78,9 +78,9 @@ pub fn start(app: &AppHandle) {
     sync(app);
 }
 
-/// Listens to other apps only while the user wants the translate icon.
+/// Listens to other apps only while the user wants the translate icon and has let DevKit read selected text.
 pub fn sync(app: &AppHandle) {
-    let wanted = preferences::current(app).watches_selection();
+    let wanted = preferences::current(app).watches_selection() && permissions::accessibility_granted();
     let app = app.clone();
     let _ = app.clone().run_on_main_thread(move || {
         MONITOR.with_borrow_mut(|monitor| match (wanted, monitor.is_some()) {

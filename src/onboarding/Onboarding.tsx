@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Check, ClipboardList, Keyboard, Languages, TriangleAlert } from "lucide-react";
+import { ErrorBanner } from "../components/ErrorText";
 import { PermissionButtons } from "../components/PermissionPrompt";
 import { Toggle } from "../components/Toggle";
 import { useAccessibilityGranted } from "../lib/accessibility";
 import { usePreferences } from "../lib/preferences";
 import { formatAccelerator, useShortcut } from "../lib/shortcuts";
 import { LanguagePicker } from "../settings/LanguagePicker";
+import { useUpdatesSupported } from "../updates/useUpdates";
+import { MenuBarPicture } from "./MenuBarPicture";
 
 const STEPS = [WhereItLives, AccessibilityStep, PrivacyStep];
 
 export function Onboarding() {
-  const { t, update } = usePreferences();
+  const { saveError, t, update } = usePreferences();
   const [step, setStep] = useState(0);
   const Step = STEPS[step];
   const isLast = step === STEPS.length - 1;
@@ -26,6 +29,7 @@ export function Onboarding() {
       <main className="onboarding-body">
         <Step />
       </main>
+      <ErrorBanner error={saveError} />
       <footer className="onboarding-footer">
         {step > 0 && (
           <button className="secondary-button" onClick={() => setStep(step - 1)}>
@@ -42,17 +46,20 @@ export function Onboarding() {
 
 function WhereItLives() {
   const { t } = usePreferences();
-  const toggleShortcut = useShortcut("togglePopover");
+  const binding = useShortcut("togglePopover");
+  const shortcut = binding && formatAccelerator(binding.accelerator);
   const [temporary, setTemporary] = useState(false);
 
   useEffect(() => {
-    invoke<boolean>("installed_temporarily").then(setTemporary);
+    void invoke<boolean>("installed_temporarily").then(setTemporary);
   }, []);
 
   return (
     <>
       <h1>{t("welcome.title")}</h1>
-      <p>{t("welcome.body", { shortcut: toggleShortcut ? formatAccelerator(toggleShortcut.accelerator) : "" })}</p>
+      <MenuBarPicture />
+      <p>{t("welcome.body")}</p>
+      {shortcut && <p>{t(binding.registered ? "welcome.shortcut" : "welcome.shortcutBusy", { shortcut })}</p>}
       <p className="muted">{t("welcome.hiddenIcon")}</p>
       {temporary && (
         <p className="onboarding-warning" role="alert">
@@ -97,6 +104,7 @@ function AccessibilityStep() {
 function PrivacyStep() {
   const { preferences, t, update } = usePreferences();
   const { disabledModules } = preferences;
+  const updatesSupported = useUpdatesSupported();
   const savesClipboard = !disabledModules.includes("clipboard");
 
   function setSavesClipboard(enabled: boolean) {
@@ -113,12 +121,14 @@ function PrivacyStep() {
         checked={savesClipboard}
         onChange={setSavesClipboard}
       />
-      <Toggle
-        label={t("welcome.updates")}
-        hint={t("welcome.updatesHint")}
-        checked={preferences.checkForUpdates}
-        onChange={(checkForUpdates) => update({ checkForUpdates })}
-      />
+      {updatesSupported && (
+        <Toggle
+          label={t("welcome.updates")}
+          hint={t("welcome.updatesHint")}
+          checked={preferences.checkForUpdates}
+          onChange={(checkForUpdates) => update({ checkForUpdates })}
+        />
+      )}
       <div className="setting-row">
         <div>
           <div className="setting-label">{t("welcome.translate")}</div>

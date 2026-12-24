@@ -11,6 +11,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::modules::storage;
+use crate::preferences::{self, ModuleId};
 use crate::tray::{self, TitleSlot};
 
 const SETTINGS_FILE: &str = "system-settings.json";
@@ -261,13 +262,16 @@ pub fn start(app: &AppHandle) {
     });
 }
 
-fn refresh_tray(app: &AppHandle) {
+/// The part of the menu bar text to keep up to date, which is none of it while the module is off.
+fn shown_in_tray(module_enabled: bool, chosen: TrayMetrics) -> Option<TrayMetrics> {
+    (module_enabled && chosen.any()).then_some(chosen)
+}
+
+pub fn refresh_tray(app: &AppHandle) {
     let state = app.state::<SystemState>();
-    let shown = *state.tray.lock().unwrap();
-    let title = match shown.any().then(|| state.sampler()).transpose() {
-        Ok(Some(mut sampler)) => tray_title(&sampler.metrics(), shown),
-        _ => None,
-    };
+    let module_enabled = preferences::current(app).is_enabled(ModuleId::System);
+    let shown = shown_in_tray(module_enabled, *state.tray.lock().unwrap());
+    let title = shown.and_then(|shown| tray_title(&state.sampler().ok()?.metrics(), shown));
     tray::set_title_part(app, TitleSlot::System, title);
 }
 
@@ -300,6 +304,14 @@ mod tests {
 
     fn sample(pid: u32, name: &str, exe: Option<&str>, cpu: f32, memory: u64) -> ProcessSample {
         ProcessSample { pid, name: name.into(), exe: exe.map(Into::into), cpu_percent: cpu, memory }
+    }
+
+    #[test]
+    fn the_menu_bar_text_goes_away_with_the_module() {
+        let chosen = TrayMetrics { cpu: true, memory: false };
+        assert!(shown_in_tray(true, chosen).is_some());
+        assert!(shown_in_tray(false, chosen).is_none());
+        assert!(shown_in_tray(true, TrayMetrics::default()).is_none());
     }
 
     #[test]

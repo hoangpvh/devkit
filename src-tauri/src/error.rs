@@ -18,6 +18,7 @@ pub enum ErrorCode {
     KeyboardTapRefused,
     KeepAwakeFailed,
     SpeechFailed,
+    VoiceMissing,
     SystemStatsUnavailable,
     InvalidEmail,
     ConsentRequired,
@@ -29,6 +30,8 @@ pub enum ErrorCode {
     UpdatesNotConfigured,
     UpdateCheckFailed,
     UpdateInstallFailed,
+    OpenFailed,
+    UninstallFailed,
 }
 
 /// The interface owns the wording, so commands only report a code plus optional technical detail.

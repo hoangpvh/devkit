@@ -5,7 +5,9 @@ import { useTauriEvent } from "../../lib/useTauriEvent";
 
 const FINISHED_EVENT = "speech://finished";
 
-export const stopSpeaking = () => invoke<void>("speech_stop");
+export function stopSpeaking() {
+  void invoke("speech_stop");
+}
 
 export function useSpeech() {
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
@@ -16,7 +18,7 @@ export function useSpeech() {
   const toggle = useCallback(
     async (key: string, text: string, language: string) => {
       if (speakingKey === key) {
-        await stopSpeaking();
+        stopSpeaking();
         return;
       }
       try {

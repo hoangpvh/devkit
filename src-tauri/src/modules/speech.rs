@@ -1,5 +1,5 @@
 use std::process::{Child, Command, Stdio};
-use std::sync::{Mutex, OnceLock};
+use std::sync::Mutex;
 use std::thread;
 use std::time::Duration;
 
@@ -29,14 +29,21 @@ pub struct SpeechState {
     current: Mutex<Option<Child>>,
 }
 
-fn installed_voices() -> &'static [Voice] {
-    static VOICES: OnceLock<Vec<Voice>> = OnceLock::new();
-    VOICES.get_or_init(|| {
-        Command::new(SAY)
-            .args(["-v", "?"])
-            .output()
-            .map(|output| parse_voices(&String::from_utf8_lossy(&output.stdout)))
-            .unwrap_or_default()
+fn list_voices() -> Vec<Voice> {
+    Command::new(SAY)
+        .args(["-v", "?"])
+        .output()
+        .map(|output| parse_voices(&String::from_utf8_lossy(&output.stdout)))
+        .unwrap_or_default()
+}
+
+/// Lists the voices again when none fits, because one may have been installed since.
+fn find_voice(language: &str) -> Option<String> {
+    static KNOWN: Mutex<Vec<Voice>> = Mutex::new(Vec::new());
+    let mut known = KNOWN.lock().unwrap();
+    voice_for(language, &known).or_else(|| {
+        *known = list_voices();
+        voice_for(language, &known)
     })
 }
 
@@ -77,6 +84,10 @@ fn stop_current(state: &SpeechState) {
     }
 }
 
+pub fn silence(app: &AppHandle) {
+    stop_current(&app.state::<SpeechState>());
+}
+
 fn notify_when_finished(app: AppHandle, pid: u32) {
     thread::spawn(move || {
         loop {
@@ -99,12 +110,9 @@ fn notify_when_finished(app: AppHandle, pid: u32) {
 #[tauri::command]
 pub fn speech_speak(app: AppHandle, state: State<SpeechState>, text: String, language: String) -> AppResult<()> {
     stop_current(&state);
-    let mut command = Command::new(SAY);
-    if let Some(voice) = voice_for(&language, installed_voices()) {
-        command.args(["-v", &voice]);
-    }
-    let child = command
-        .arg("--")
+    let voice = find_voice(&language).ok_or(ErrorCode::VoiceMissing)?;
+    let child = Command::new(SAY)
+        .args(["-v", &voice, "--"])
         .arg(text)
         .stdin(Stdio::null())
         .stdout(Stdio::null())

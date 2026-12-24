@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 interface ToggleProps {
   label: string;
-  hint: string;
+  hint: ReactNode;
   checked: boolean;
   icon?: ReactNode;
   onChange: (checked: boolean) => void;

@@ -19,7 +19,7 @@ export const suspendShortcuts = (suspended: boolean) => invoke<void>("shortcuts_
 export function useShortcut(action: ShortcutAction): Binding | undefined {
   const [bindings, setBindings] = useState<Binding[]>([]);
   useEffect(() => {
-    listShortcuts().then(setBindings);
+    void listShortcuts().then(setBindings);
   }, []);
   return bindings.find((binding) => binding.action === action);
 }
@@ -81,8 +81,10 @@ export function formatAccelerator(accelerator: string): string {
   return [...modifiers, keyLabel(key)].join(NO_BREAK_SPACE);
 }
 
+export const isModifierKey = (event: KeyboardEvent | ReactKeyboardEvent) => MODIFIER_CODES.has(event.code);
+
 export function acceleratorFromEvent(event: KeyboardEvent | ReactKeyboardEvent): string | null {
-  if (MODIFIER_CODES.has(event.code)) return null;
+  if (isModifierKey(event)) return null;
   const modifiers = [
     event.ctrlKey && "Ctrl",
     event.altKey && "Alt",

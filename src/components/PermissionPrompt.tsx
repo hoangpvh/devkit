@@ -6,10 +6,10 @@ export function PermissionButtons() {
   const t = useTranslator();
   return (
     <div className="permission-buttons">
-      <button className="primary-button small" onClick={() => requestAccessibility()}>
+      <button className="primary-button small" onClick={requestAccessibility}>
         <ShieldCheck size={14} /> {t("permission.allow")}
       </button>
-      <button className="link-button" onClick={() => openAccessibilitySettings()}>
+      <button className="link-button" onClick={openAccessibilitySettings}>
         {t("permission.openSettings")}
       </button>
     </div>

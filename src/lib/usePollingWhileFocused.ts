@@ -8,7 +8,7 @@ export function usePollingWhileFocused(task: () => void, intervalMs: number) {
 
   useWindowFocus(setFocused);
   useEffect(() => {
-    getCurrentWindow().isFocused().then(setFocused);
+    void getCurrentWindow().isFocused().then(setFocused);
   }, []);
 
   useEffect(() => {

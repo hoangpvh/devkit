@@ -26,7 +26,7 @@ export function KeepAwakeCard() {
   ];
 
   useEffect(() => {
-    awakeStatus().then(setStatus);
+    void awakeStatus().then(setStatus);
   }, []);
   useTauriEvent<AwakeStatus>(AWAKE_CHANGED_EVENT, setStatus);
 
@@ -39,12 +39,8 @@ export function KeepAwakeCard() {
     }
   }
 
-  function describeState() {
-    if (!active) return t("awake.off");
-    const remaining =
-      secondsLeft === null ? t("awake.unlimited") : t("awake.remaining", { time: countdown(secondsLeft) });
-    return t(status?.keepDisplayOn ? "awake.onWithDisplay" : "awake.on", { remaining });
-  }
+  const remaining =
+    secondsLeft === null ? t("awake.unlimited") : t("awake.remaining", { time: countdown(secondsLeft) });
 
   return (
     <section className={`utility-card ${active ? "on" : ""}`}>
@@ -55,9 +51,14 @@ export function KeepAwakeCard() {
           <p>{t("awake.body")}</p>
         </div>
       </header>
-      <div className="utility-status">{describeState()}</div>
       <div className="utility-controls">
-        {!active && <Segmented options={durations} value={minutes} onChange={setMinutes} />}
+        {active ? (
+          <span className="utility-status" role="status">
+            {t(status?.keepDisplayOn ? "awake.onWithDisplay" : "awake.on", { remaining })}
+          </span>
+        ) : (
+          <Segmented options={durations} value={minutes} onChange={setMinutes} />
+        )}
         <button className={active ? "secondary-button small" : "primary-button small"} onClick={toggle}>
           {active ? t("awake.turnOff") : t("awake.turnOn")}
         </button>

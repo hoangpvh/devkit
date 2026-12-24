@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Check, Copy, X } from "lucide-react";
-import { ErrorText } from "../components/ErrorText";
+import { ErrorBanner, ErrorText } from "../components/ErrorText";
 import { PermissionPrompt } from "../components/PermissionPrompt";
 import { usePreferences } from "../lib/preferences";
+import { useCopy } from "../lib/useCopy";
 import { useTauriEvent } from "../lib/useTauriEvent";
-import { useTransientFlag } from "../lib/useTransientFlag";
+import { useTransientError } from "../lib/useTransientError";
 import { useWindowFocus } from "../lib/useWindowFocus";
 import { TRANSLATE_PENDING_EVENT, takePendingTranslation } from "../modules/translate/api";
 import { ConsentNotice } from "../modules/translate/ConsentNotice";
@@ -15,28 +16,28 @@ import { SpeakButton } from "../modules/translate/SpeakButton";
 import { stopSpeaking, useSpeech } from "../modules/translate/speech";
 import { useTranslation } from "../modules/translate/useTranslation";
 
-const COPIED_MS = 1200;
-
 function dismiss() {
   stopSpeaking();
-  invoke("floating_dismiss", { label: "translator" });
+  void invoke("floating_dismiss", { label: "translator" });
 }
 
 export function QuickTranslate() {
-  const { preferences, t } = usePreferences();
+  const { preferences, saveError, t } = usePreferences();
   const allowed = preferences.translationConsent;
-  const [source, setSource] = useState("");
+  const [selection, setSelection] = useState<string | null>(null);
+  const source = selection ?? "";
   const [needsPermission, setNeedsPermission] = useState(false);
   const { target, setTarget, result, error, loading, retry } = useTranslation(source, allowed, 0);
-  const [copied, flashCopied] = useTransientFlag(COPIED_MS);
+  const { error: copyError, setError: setCopyError } = useTransientError();
+  const { copied, copy } = useCopy({ onError: setCopyError });
   const speech = useSpeech();
 
   const loadPending = useCallback(() => {
-    takePendingTranslation().then((pending) => {
+    void takePendingTranslation().then((pending) => {
       if (!pending) return;
       stopSpeaking();
       setNeedsPermission(pending.needsPermission);
-      setSource(pending.text ?? "");
+      setSelection(pending.text ?? "");
     });
   }, []);
 
@@ -46,10 +47,8 @@ export function QuickTranslate() {
     if (!focused) stopSpeaking();
   });
 
-  async function copyResult() {
-    if (!result?.text) return;
-    await navigator.clipboard.writeText(result.text);
-    flashCopied();
+  function copyResult() {
+    if (result?.text) void copy(result.text);
   }
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
@@ -69,6 +68,7 @@ export function QuickTranslate() {
   }, []);
 
   function renderBody() {
+    if (selection === null) return null;
     if (needsPermission && !source) return <PermissionPrompt />;
     if (source && !allowed) return <ConsentNotice />;
     const problem = error ?? speech.error;
@@ -100,6 +100,7 @@ export function QuickTranslate() {
       </header>
 
       {renderBody()}
+      <ErrorBanner error={copyError ?? saveError} />
 
       {source && allowed && (
         <footer className="quick-speak">
