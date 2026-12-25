@@ -21,8 +21,10 @@ pub fn counts_as_network(_interface: &str) -> bool {
     true
 }
 
+/// sysinfo gives an empty path when Windows does not say where a program lives.
 pub fn app_name(executable: Option<&Path>, process_name: &str) -> String {
-    executable.map_or_else(|| without_extension(process_name).to_owned(), display_name)
+    let known = executable.filter(|path| !path.as_os_str().is_empty());
+    known.map_or_else(|| without_extension(process_name).to_owned(), display_name)
 }
 
 /// Windows has no pressure level of its own, so this follows the share of memory in use.
@@ -51,7 +53,7 @@ mod tests {
         let explorer = Path::new(&std::env::var("SystemRoot").unwrap()).join("explorer.exe");
         assert_eq!(app_name(Some(&explorer), "explorer.exe"), "Windows Explorer");
         assert_eq!(app_name(None, "MsMpEng.exe"), "MsMpEng");
-        assert_eq!(app_name(None, "Registry"), "Registry");
+        assert_eq!(app_name(Some(Path::new("")), "Registry"), "Registry");
     }
 
     #[test]

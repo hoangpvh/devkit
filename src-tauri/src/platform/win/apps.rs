@@ -13,7 +13,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, HSTRING, w};
 
-use super::process::{executable, without_extension};
+use super::process::{executable, strip_exe, without_extension};
 use crate::platform::AppInfo;
 
 pub const PASSWORD_MANAGERS: [(&str, &str); 6] = [
@@ -135,7 +135,7 @@ fn product_description(path: &Path) -> Option<String> {
         let (text, length) = query(&info, &field)?;
         let description = String::from_utf16_lossy(slice::from_raw_parts(text.cast::<u16>(), length));
         let description = description.trim_end_matches('\0').trim();
-        (!description.is_empty()).then(|| description.to_owned())
+        (!description.is_empty()).then(|| strip_exe(description).to_owned())
     }
 }
 

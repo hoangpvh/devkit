@@ -37,7 +37,10 @@ pub fn executable(id: u32) -> Option<PathBuf> {
 }
 
 pub fn without_extension(executable: &str) -> &str {
-    let name = Path::new(executable).file_name().and_then(|name| name.to_str()).unwrap_or(executable);
+    strip_exe(Path::new(executable).file_name().and_then(|name| name.to_str()).unwrap_or(executable))
+}
+
+pub fn strip_exe(name: &str) -> &str {
     match name.len().checked_sub(4).and_then(|start| name.split_at_checked(start)) {
         Some((stem, extension)) if !stem.is_empty() && extension.eq_ignore_ascii_case(".exe") => stem,
         _ => name,
