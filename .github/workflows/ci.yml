@@ -42,3 +42,77 @@ jobs:
         working-directory: src-tauri
       - run: cargo test --locked
         working-directory: src-tauri
+
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: rustup component add clippy
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: src-tauri
+      - run: cargo test --locked
+        working-directory: src-tauri
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: pnpm install --frozen-lockfile
+      - name: Build the installer
+        run: pnpm tauri build -- --locked
+        env:
+          RUSTFLAGS: --remap-path-prefix=${{ github.workspace }}=. --remap-path-prefix=C:\Users\runneradmin=~
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+      - name: Use the installed app
+        timeout-minutes: 12
+        run: node e2e/windows/scenario.mjs (Get-Item src-tauri/target/release/bundle/nsis/*-setup.exe).FullName
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-pictures
+          path: e2e-results
+
+  windows-update:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: pnpm install --frozen-lockfile
+      - run: node e2e/windows/build-update-pair.mjs
+      - run: node e2e/windows/update.mjs
+        timeout-minutes: 8
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: windows-update-pictures
+          path: |
+            e2e-results/*.png
+            e2e-results/*.txt

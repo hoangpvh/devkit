@@ -1,5 +1,6 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { isWindows } from "./platform";
 
 export type ShortcutAction = "togglePopover" | "clipboardPicker" | "translateClipboard";
 
@@ -26,18 +27,35 @@ export function useShortcut(action: ShortcutAction): Binding | undefined {
 
 const NO_BREAK_SPACE = "\u00a0";
 
-const MODIFIER_SYMBOLS: [string, string][] = [
-  ["Ctrl", "⌃"],
-  ["Alt", "⌥"],
-  ["Shift", "⇧"],
-  ["Cmd", "⌘"],
-];
+interface KeyNames {
+  modifiers: [string, string][];
+  separator: string;
+  keys: Record<string, string>;
+}
+
+const MAC_NAMES: KeyNames = {
+  modifiers: [
+    ["Ctrl", "⌃"],
+    ["Alt", "⌥"],
+    ["Shift", "⇧"],
+    ["Cmd", "⌘"],
+  ],
+  separator: NO_BREAK_SPACE,
+  keys: { Enter: "↵", Backspace: "⌫", Tab: "⇥" },
+};
+
+const WINDOWS_NAMES: KeyNames = {
+  modifiers: [
+    ["Cmd", "Win"],
+    ["Ctrl", "Ctrl"],
+    ["Alt", "Alt"],
+    ["Shift", "Shift"],
+  ],
+  separator: "+",
+  keys: {},
+};
 
 const KEY_LABELS: Record<string, string> = {
-  Space: "Space",
-  Enter: "↵",
-  Backspace: "⌫",
-  Tab: "⇥",
   ArrowUp: "↑",
   ArrowDown: "↓",
   ArrowLeft: "←",
@@ -68,18 +86,23 @@ const MODIFIER_CODES = new Set([
   "Fn",
 ]);
 
-function keyLabel(code: string): string {
+function keyLabel(code: string, names: KeyNames): string {
   if (code.startsWith("Key")) return code.slice(3);
   if (code.startsWith("Digit")) return code.slice(5);
-  return KEY_LABELS[code] ?? code;
+  return names.keys[code] ?? KEY_LABELS[code] ?? code;
 }
 
 export function formatAccelerator(accelerator: string): string {
+  const names = isWindows() ? WINDOWS_NAMES : MAC_NAMES;
   const parts = accelerator.split("+");
   const key = parts[parts.length - 1];
-  const modifiers = MODIFIER_SYMBOLS.filter(([name]) => parts.includes(name)).map(([, symbol]) => symbol);
-  return [...modifiers, keyLabel(key)].join(NO_BREAK_SPACE);
+  const modifiers = names.modifiers.filter(([name]) => parts.includes(name)).map(([, label]) => label);
+  return [...modifiers, keyLabel(key, names)].join(names.separator);
 }
+
+/** The key for commands inside the app, such as copy: ⌘ on a Mac and Ctrl on Windows. */
+export const hasCommandKey = (event: KeyboardEvent | ReactKeyboardEvent) =>
+  isWindows() ? event.ctrlKey && !event.altKey : event.metaKey;
 
 export const isModifierKey = (event: KeyboardEvent | ReactKeyboardEvent) => MODIFIER_CODES.has(event.code);
 

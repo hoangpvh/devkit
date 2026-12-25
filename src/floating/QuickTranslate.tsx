@@ -4,6 +4,7 @@ import { Check, Copy, X } from "lucide-react";
 import { ErrorBanner, ErrorText } from "../components/ErrorText";
 import { PermissionPrompt } from "../components/PermissionPrompt";
 import { usePreferences } from "../lib/preferences";
+import { hasCommandKey } from "../lib/shortcuts";
 import { useCopy } from "../lib/useCopy";
 import { useTauriEvent } from "../lib/useTauriEvent";
 import { useTransientError } from "../lib/useTransientError";
@@ -55,7 +56,7 @@ export function QuickTranslate() {
     if (event.key === "Escape") {
       event.preventDefault();
       dismiss();
-    } else if (event.key === "c" && event.metaKey && !window.getSelection()?.toString()) {
+    } else if (event.key === "c" && hasCommandKey(event) && !window.getSelection()?.toString()) {
       event.preventDefault();
       copyResult();
     }

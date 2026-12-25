@@ -6,12 +6,18 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { parseArgs } from "node:util";
 
-const UPDATER_PLATFORM = "darwin-aarch64";
+const MAC_PLATFORM = "darwin-aarch64";
+const WINDOWS_PLATFORM = "windows-x86_64";
+const WINDOWS_ARTIFACT = "windows-installer";
 const LOCAL_IDENTITY = "DevKit Local";
 const LICENSES = "src-tauri/resources/THIRD-PARTY-LICENSES.txt";
 
 const { values: options } = parseArgs({
-  options: { config: { type: "string" }, "skip-checks": { type: "boolean", default: false } },
+  options: {
+    config: { type: "string" },
+    "windows-installer": { type: "string" },
+    "skip-checks": { type: "boolean", default: false },
+  },
 });
 const rehearsal = Boolean(options.config);
 
@@ -63,6 +69,18 @@ function checkReady({ version, updater }) {
   if (updater.dangerousInsecureTransportProtocol) fail("updates must use https");
 }
 
+/** Windows builds come from CI, which also installs and uses them. The signing key never goes there. */
+function windowsInstallerFor(version) {
+  if (rehearsal) return options["windows-installer"];
+  const commit = read("git", ["rev-parse", "HEAD"]);
+  const query = ["--workflow", "ci.yml", "--commit", commit, "--status", "success", "--limit", "1", "--json", "databaseId"];
+  const [ciRun] = JSON.parse(read("gh", ["run", "list", ...query]));
+  if (!ciRun) fail("CI has not passed for this commit, so there is no tested Windows installer. Push it and wait for CI");
+  const folder = mkdtempSync(join(tmpdir(), "devkit-windows-"));
+  run("gh", ["run", "download", String(ciRun.databaseId), "--name", WINDOWS_ARTIFACT, "--dir", folder]);
+  return join(folder, `DevKit_${version}_x64-setup.exe`);
+}
+
 function askPassword() {
   const script = 'read -rsp "Password of the update signing key: " password && echo >&2 && printf %s "$password"';
   return execFileSync("/bin/bash", ["-c", script], { encoding: "utf8", stdio: ["inherit", "pipe", "inherit"] });
@@ -73,21 +91,27 @@ function keyId(encoded) {
   return Buffer.from(payload, "base64").subarray(2, 10).toString("hex");
 }
 
-function checkSigningKey(pubkey, signingEnv) {
+function sign(file, version, signingEnv) {
+  execFileSync("pnpm", ["tauri", "signer", "sign", "--app-version", version, file], {
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      TAURI_SIGNING_PRIVATE_KEY: undefined,
+      TAURI_SIGNING_PRIVATE_KEY_PATH: signingEnv.TAURI_SIGNING_PRIVATE_KEY,
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: signingEnv.TAURI_SIGNING_PRIVATE_KEY_PASSWORD,
+    },
+  });
+  const signature = readFileSync(`${file}.sig`, "utf8");
+  rmSync(`${file}.sig`);
+  return signature;
+}
+
+function checkSigningKey(pubkey, version, signingEnv) {
   const folder = mkdtempSync(join(tmpdir(), "devkit-release-"));
   const sample = join(folder, "sample");
   writeFileSync(sample, "sample");
   try {
-    execFileSync("pnpm", ["tauri", "signer", "sign", sample], {
-      stdio: "ignore",
-      env: {
-        ...process.env,
-        TAURI_SIGNING_PRIVATE_KEY: undefined,
-        TAURI_SIGNING_PRIVATE_KEY_PATH: signingEnv.TAURI_SIGNING_PRIVATE_KEY,
-        TAURI_SIGNING_PRIVATE_KEY_PASSWORD: signingEnv.TAURI_SIGNING_PRIVATE_KEY_PASSWORD,
-      },
-    });
-    if (keyId(readFileSync(`${sample}.sig`, "utf8")) !== keyId(pubkey)) {
+    if (keyId(sign(sample, version, signingEnv)) !== keyId(pubkey)) {
       fail("the signing key does not match plugins.updater.pubkey, so installed copies would refuse this update");
     }
   } catch (error) {
@@ -119,12 +143,13 @@ function isNotarized(app) {
 const config = mergedConfig();
 const { productName, version, updater } = config;
 checkReady(config);
+const windowsInstaller = windowsInstallerFor(version);
 
 const signingEnv = {
   TAURI_SIGNING_PRIVATE_KEY: resolve(process.env.TAURI_SIGNING_PRIVATE_KEY),
   TAURI_SIGNING_PRIVATE_KEY_PASSWORD: process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? askPassword(),
 };
-checkSigningKey(updater.pubkey, signingEnv);
+checkSigningKey(updater.pubkey, version, signingEnv);
 
 if (!options["skip-checks"]) {
   run("pnpm", ["check"]);
@@ -160,6 +185,8 @@ const archive = `${assetName}_${version}_aarch64.app.tar.gz`;
 cpSync(join(bundles, "macos", `${productName}.app.tar.gz`), join(output, archive));
 const image = join(bundles, "dmg", `${productName}_${version}_aarch64.dmg`);
 cpSync(image, join(output, `${assetName}.dmg`));
+const setup = `${assetName}-Setup.exe`;
+if (windowsInstaller) cpSync(windowsInstaller, join(output, setup));
 
 const downloads = updater.endpoints[0].replace(/latest\/download\/latest\.json$/, `download/v${version}`);
 const address = downloads.endsWith("latest.json") ? downloads.replace(/\/latest\.json$/, "") : downloads;
@@ -171,10 +198,13 @@ writeFileSync(
       notes: changelogFor(version) ?? "",
       pub_date: new Date().toISOString(),
       platforms: {
-        [UPDATER_PLATFORM]: {
+        [MAC_PLATFORM]: {
           signature: readFileSync(join(bundles, "macos", `${productName}.app.tar.gz.sig`), "utf8"),
           url: `${address}/${archive}`,
         },
+        ...(windowsInstaller && {
+          [WINDOWS_PLATFORM]: { signature: sign(join(output, setup), version, signingEnv), url: `${address}/${setup}` },
+        }),
       },
     },
     null,

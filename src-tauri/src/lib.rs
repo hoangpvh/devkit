@@ -4,22 +4,32 @@ mod clock;
 mod error;
 mod floating;
 mod modules;
-mod panel;
 mod permissions;
+mod platform;
 mod popover;
 mod preferences;
 mod shortcuts;
 mod tray;
-mod uninstall;
 mod updates;
 
+use tauri::{AppHandle, WebviewWindowBuilder};
+
 #[tauri::command]
-fn quit_app(app: tauri::AppHandle) {
+fn quit_app(app: AppHandle) {
     app.exit(0);
 }
 
+/// On Windows the page in one window already calls commands while the next window is being created,
+/// so Tauri must not create them before the state those commands need is in place.
+fn create_windows(app: &AppHandle) -> tauri::Result<()> {
+    for config in &app.config().app.windows {
+        WebviewWindowBuilder::from_config(app, config)?.build()?;
+    }
+    Ok(())
+}
+
 pub fn run() {
-    tauri::Builder::default()
+    platform::configure(tauri::Builder::default())
         .plugin(tauri_plugin_autostart::Builder::new().build())
         .plugin(tauri_plugin_positioner::init())
         .plugin(tauri_plugin_opener::init())
@@ -43,7 +53,7 @@ pub fn run() {
             about::about_has_project_pages,
             about::about_open_page,
             about::about_open_licenses,
-            uninstall::uninstall,
+            updates::uninstall,
             updates::installed_temporarily,
             updates::updates_supported,
             updates::updates_found,
@@ -82,19 +92,19 @@ pub fn run() {
             modules::translate::translate_set_email,
         ])
         .setup(|app| {
-            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-            let app = app.handle();
-            preferences::start(app);
-            tray::create(app)?;
-            panel::convert_windows(app);
-            modules::clipboard::start(app);
-            modules::system::start(app);
-            shortcuts::start(app);
-            bubble::start(app);
-            permissions::start(app);
-            updates::start(app);
-            if !preferences::current(app).onboarded {
-                popover::open(app);
+            let handle = app.handle().clone();
+            preferences::start(&handle);
+            tray::create(&handle)?;
+            modules::clipboard::start(&handle);
+            modules::system::start(&handle);
+            shortcuts::start(&handle);
+            bubble::start(&handle);
+            permissions::start(&handle);
+            updates::start(&handle);
+            create_windows(&handle)?;
+            platform::prepare(app);
+            if !preferences::current(&handle).onboarded {
+                popover::open(&handle);
             }
             Ok(())
         })
@@ -102,6 +112,7 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building DevKit")
         .run(|app, event| match event {
+            #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => popover::open(app),
             tauri::RunEvent::Exit => modules::speech::silence(app),
             _ => {}

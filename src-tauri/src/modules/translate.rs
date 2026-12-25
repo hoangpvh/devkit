@@ -8,7 +8,7 @@ use tauri::{AppHandle, LogicalSize, Manager, State};
 use super::selection::{self, Selection};
 use super::storage;
 use crate::error::{AppError, AppResult, ErrorCode};
-use crate::panel::Anchor;
+use crate::platform::Anchor;
 use crate::{floating, preferences};
 
 const ENDPOINT: &str = "https://api.mymemory.translated.net/get";

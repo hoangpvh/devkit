@@ -1,13 +1,10 @@
-use std::ffi::OsStr;
-use std::process::Command;
-
 use serde::Deserialize;
 use tauri::path::BaseDirectory;
 use tauri::{AppHandle, Manager};
+use tauri_plugin_opener::{open_path, open_url};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 
-const OPEN: &str = "/usr/bin/open";
 const LICENSES: &str = "resources/THIRD-PARTY-LICENSES.txt";
 const WEBSITE: &str = env!("CARGO_PKG_HOMEPAGE");
 const REPOSITORY: &str = env!("CARGO_PKG_REPOSITORY");
@@ -30,10 +27,8 @@ impl ProjectPage {
     }
 }
 
-fn open<Argument: AsRef<OsStr>>(arguments: &[Argument]) -> AppResult<()> {
-    let failed = |detail: String| AppError::with_detail(ErrorCode::OpenFailed, detail);
-    let status = Command::new(OPEN).args(arguments).status().map_err(|error| failed(error.to_string()))?;
-    if status.success() { Ok(()) } else { Err(failed(status.to_string())) }
+fn open_failed(error: impl ToString) -> AppError {
+    AppError::with_detail(ErrorCode::OpenFailed, error)
 }
 
 #[tauri::command]
@@ -43,16 +38,13 @@ pub fn about_has_project_pages() -> bool {
 
 #[tauri::command]
 pub fn about_open_page(page: ProjectPage) -> AppResult<()> {
-    open(&[page.address(WEBSITE, REPOSITORY)])
+    open_url(page.address(WEBSITE, REPOSITORY), None::<&str>).map_err(open_failed)
 }
 
 #[tauri::command]
 pub fn about_open_licenses(app: AppHandle) -> AppResult<()> {
-    let path = app
-        .path()
-        .resolve(LICENSES, BaseDirectory::Resource)
-        .map_err(|error| AppError::with_detail(ErrorCode::OpenFailed, error))?;
-    open(&[OsStr::new("-t"), path.as_os_str()])
+    let path = app.path().resolve(LICENSES, BaseDirectory::Resource).map_err(open_failed)?;
+    open_path(path, None::<&str>).map_err(open_failed)
 }
 
 #[cfg(test)]

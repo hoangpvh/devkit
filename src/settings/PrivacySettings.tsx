@@ -2,6 +2,7 @@ import { ErrorText } from "../components/ErrorText";
 import { PermissionButtons } from "../components/PermissionPrompt";
 import { Toggle } from "../components/Toggle";
 import { useAccessibilityGranted } from "../lib/accessibility";
+import { isWindows } from "../lib/platform";
 import { usePreferences } from "../lib/preferences";
 import { useTransientError } from "../lib/useTransientError";
 import { useTransientFlag } from "../lib/useTransientFlag";
@@ -18,20 +19,7 @@ export function PrivacySettings() {
   return (
     <section>
       <h2>{t("settings.privacy")}</h2>
-      <div className="setting-row stacked">
-        <div className="setting-row-line">
-          <div>
-            <div className="setting-label">{t("settings.accessibility")}</div>
-            <div className="setting-hint">{t("settings.accessibilityHint")}</div>
-          </div>
-          {granted !== null && (
-            <span className={`tag ${granted ? "" : "warn"}`}>
-              {granted ? t("permission.granted") : t("permission.waiting")}
-            </span>
-          )}
-        </div>
-        {granted === false && <PermissionButtons />}
-      </div>
+      {!isWindows() && <AccessibilityRow granted={granted} />}
       {translateEnabled && (
         <>
           <Toggle
@@ -50,6 +38,26 @@ export function PrivacySettings() {
       )}
       <EraseClipboard />
     </section>
+  );
+}
+
+function AccessibilityRow({ granted }: { granted: boolean | null }) {
+  const { t } = usePreferences();
+  return (
+    <div className="setting-row stacked">
+      <div className="setting-row-line">
+        <div>
+          <div className="setting-label">{t("settings.accessibility")}</div>
+          <div className="setting-hint">{t("settings.accessibilityHint")}</div>
+        </div>
+        {granted !== null && (
+          <span className={`tag ${granted ? "" : "warn"}`}>
+            {granted ? t("permission.granted") : t("permission.waiting")}
+          </span>
+        )}
+      </div>
+      {granted === false && <PermissionButtons />}
+    </div>
   );
 }
 

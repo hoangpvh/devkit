@@ -2,9 +2,9 @@
 
 DevKit has no account, no analytics and no crash reporting. It contacts two outside services, both described below.
 
-## Stored on your Mac
+## Stored on your computer
 
-Everything is in `~/Library/Application Support/com.phamhoang.devkit`. DevKit makes these files readable only by your user account. It does not encrypt them, so turn on FileVault if someone else could get hold of your Mac.
+Everything is in `~/Library/Application Support/com.phamhoang.devkit` on macOS and in `%APPDATA%\com.phamhoang.devkit` on Windows. Other user accounts cannot read these files. DevKit does not encrypt them, so turn on FileVault or BitLocker if someone else could get hold of your computer.
 
 | What | Limits |
 |---|---|
@@ -13,15 +13,22 @@ Everything is in `~/Library/Application Support/com.phamhoang.devkit`. DevKit ma
 | Settings and shortcuts | |
 | Your email address, if you add one for a higher translation limit | |
 
-DevKit never saves items that password managers mark as secret or temporary. It also ignores copies made in 1Password, Bitwarden, KeePassXC, Keychain Access, Passwords and Proton Pass, and in any app you add. Turning the Clipboard module off stops the recording.
+DevKit never saves items that password managers mark as secret or temporary. It also ignores copies made in 1Password, Bitwarden, KeePassXC and Proton Pass, in Keychain Access and Passwords on macOS, in Dashlane and KeePass on Windows, and in any app you add. Turning the Clipboard module off stops the recording.
 
 **To delete it:** Settings → Erase clipboard history removes every item, including pinned ones and images.
 
 ### Removing everything
 
-Settings → Uninstall DevKit moves the app to the Trash and deletes all of the above, its caches and its login item.
+Settings → Uninstall DevKit removes the app, all of the above, its caches and its login item.
 
-If you already deleted the app, remove these yourself. Any of them may be missing:
+On Windows you can also uninstall DevKit in Windows Settings → Apps. Tick "Delete the application data" there, or your clipboard history stays in these two folders:
+
+```
+%APPDATA%\com.phamhoang.devkit
+%LOCALAPPDATA%\com.phamhoang.devkit
+```
+
+On a Mac, if you already deleted the app, remove these yourself. Any of them may be missing:
 
 ```
 ~/Library/Application Support/com.phamhoang.devkit
@@ -47,15 +54,15 @@ MyMemory also sees your IP address, as any website does. It is run by Translated
 
 You can withdraw your agreement in Settings, which stops all translation. DevKit cannot delete text that MyMemory already has.
 
-Reading text aloud uses the voices in macOS and sends nothing.
+Reading text aloud uses the voices on your computer and sends nothing.
 
 ## Sent when checking for updates
 
-Once a day DevKit downloads a small file with the latest version number from the site that hosts its downloads. The request contains nothing about you or your Mac beyond your IP address. You can turn this off in Settings. DevKit asks before it installs an update, and refuses any package that is not signed with its update key.
+Once a day DevKit downloads a small file with the latest version number from the site that hosts its downloads. The request contains nothing about you or your computer beyond your IP address. You can turn this off in Settings. DevKit asks before it installs an update, and refuses any package that is not signed with its update key.
 
 ## Selected text and key presses
 
-With the Accessibility permission and the translation icon turned on, DevKit watches for the mouse and key events that end a selection. When you select text, it reads that text to decide whether to show the icon, and keeps it in memory only while the icon is showing. It does not save it or send it unless you ask for a translation.
+With the translation icon turned on, and on macOS the Accessibility permission, DevKit watches for the mouse and key events that end a selection. When you select text, it reads that text to decide whether to show the icon, and keeps it in memory only while the icon is showing. It does not save it or send it unless you ask for a translation.
 
 Some apps don't let others read their selection. If you click the icon there, DevKit copies the selection, then puts back what was on your clipboard.
 

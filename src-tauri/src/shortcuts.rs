@@ -9,6 +9,7 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
 
 use crate::error::{AppResult, ErrorCode};
 use crate::modules::storage;
+use crate::platform::shortcuts::{CLIPBOARD_PICKER, TOGGLE_POPOVER, TRANSLATE_SELECTION};
 use crate::preferences::{self, ModuleId, Preferences};
 use crate::{floating, popover};
 
@@ -33,9 +34,9 @@ impl Action {
 }
 
 const DEFAULT_BINDINGS: [(Action, &str); 3] = [
-    (Action::TogglePopover, "Cmd+Shift+Space"),
-    (Action::ClipboardPicker, "Cmd+Shift+KeyV"),
-    (Action::TranslateClipboard, "Ctrl+Alt+KeyT"),
+    (Action::TogglePopover, TOGGLE_POPOVER),
+    (Action::ClipboardPicker, CLIPBOARD_PICKER),
+    (Action::TranslateClipboard, TRANSLATE_SELECTION),
 ];
 
 #[derive(Serialize, Deserialize, Default)]

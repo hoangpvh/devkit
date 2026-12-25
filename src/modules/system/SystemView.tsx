@@ -6,7 +6,7 @@ import { useTranslator } from "../../lib/preferences";
 import { useTransientError } from "../../lib/useTransientError";
 import { setTrayMetrics, trayMetrics, type AppUsage, type TrayMetrics } from "./api";
 import { AppRow } from "./AppRow";
-import { formatBytes, formatMemory, formatPercent, formatRate, formatUptime } from "./format";
+import { formatDisk, formatMemory, formatPercent, formatRate, formatUptime } from "./format";
 import { MetricCard, Sparkline, UsageBar } from "./MetricCard";
 import type { Tone } from "./tone";
 import { HISTORY_LENGTH, useSystemSnapshot } from "./useSystemSnapshot";
@@ -79,8 +79,8 @@ export function SystemView() {
           </MetricCard>
           <MetricCard
             label={t("system.disk")}
-            value={t("system.free", { size: formatBytes(t, metrics.diskTotal - metrics.diskUsed) })}
-            detail={t("system.ofTotal", { size: formatBytes(t, metrics.diskTotal) })}
+            value={t("system.free", { size: formatDisk(t, metrics.diskTotal - metrics.diskUsed) })}
+            detail={t("system.ofTotal", { size: formatDisk(t, metrics.diskTotal) })}
           >
             <UsageBar percent={percentOf(metrics.diskUsed, metrics.diskTotal)} />
           </MetricCard>

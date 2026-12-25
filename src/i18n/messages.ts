@@ -1,5 +1,7 @@
+import { isWindows } from "../lib/platform";
 import { en } from "./en";
 import { vi } from "./vi";
+import { windowsMessages } from "./windows";
 
 export type MessageKey = keyof typeof en;
 export type Language = "en" | "vi";
@@ -21,7 +23,7 @@ function fill(message: string, params: MessageParams): string {
 }
 
 export function createTranslator(language: Language): Translator {
-  const messages = MESSAGES[language];
+  const messages = isWindows() ? { ...MESSAGES[language], ...windowsMessages[language] } : MESSAGES[language];
   const plurals = new Intl.PluralRules(language);
   const numbers = new Intl.NumberFormat(language);
   const t = (key: MessageKey, params: MessageParams = {}) => fill(messages[key], params);

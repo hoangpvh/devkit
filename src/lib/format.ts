@@ -19,7 +19,7 @@ export function clock(totalSeconds: number): string {
 }
 
 export function shortenPath(path: string): string {
-  return path.replace(/^\/Users\/[^/]+/, "~");
+  return path.replace(/^(\/Users\/[^/]+|[A-Z]:\\Users\\[^\\]+)/i, "~");
 }
 
 export function countdown(totalSeconds: number): string {

@@ -35,7 +35,7 @@ const DATABASES = new Set(["PostgreSQL", "MySQL", "Redis", "MongoDB"]);
 const ALL_INTERFACES = new Set(["*", "0.0.0.0", "::"]);
 
 export function detectFramework(port: ListeningPort): string | null {
-  const haystack = `${port.executable} ${port.command}`.toLowerCase();
+  const haystack = `${port.executable} ${port.command}`.toLowerCase().replace(/\\/g, "/");
   return FRAMEWORK_RULES.find(([pattern]) => pattern.test(haystack))?.[1] ?? null;
 }
 

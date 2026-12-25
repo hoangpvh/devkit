@@ -3,8 +3,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, Window, WindowEvent};
-use tauri_plugin_positioner::{Position, WindowExt};
 
+use crate::platform;
 use crate::preferences;
 
 const MAIN_WINDOW: &str = "main";
@@ -31,10 +31,13 @@ pub fn toggle(app: &AppHandle) {
         let _ = window.hide();
         return;
     }
-    if closed_just_now(app) {
-        return;
-    }
     open(app);
+}
+
+pub fn toggle_from_tray(app: &AppHandle) {
+    if !closed_just_now(app) {
+        toggle(app);
+    }
 }
 
 pub fn open(app: &AppHandle) {
@@ -42,9 +45,7 @@ pub fn open(app: &AppHandle) {
         return;
     };
     let tray_located = app.state::<PopoverState>().tray_located.load(Ordering::Relaxed);
-    let position = if tray_located { Position::TrayCenter } else { Position::TopRight };
-    let _ = window.move_window(position);
-    crate::panel::present(app, &window);
+    platform::window::present_popover(app, &window, tray_located);
 }
 
 fn closed_just_now(app: &AppHandle) -> bool {
@@ -53,10 +54,20 @@ fn closed_just_now(app: &AppHandle) -> bool {
     hidden_at.is_some_and(|at| at.elapsed() < REOPEN_GUARD)
 }
 
+fn hide_once_left(window: &Window) {
+    let left = window.clone();
+    platform::window::after_leaving(window, move || {
+        if left.label() == MAIN_WINDOW {
+            *left.state::<PopoverState>().hidden_by_blur_at.lock().unwrap() = Some(Instant::now());
+        }
+        let _ = left.hide();
+    });
+}
+
 pub fn handle_window_event(window: &Window, event: &WindowEvent) {
     if crate::floating::FLOATING_WINDOWS.contains(&window.label()) {
         if let WindowEvent::Focused(false) = event {
-            let _ = window.hide();
+            hide_once_left(window);
         }
         return;
     }
@@ -66,9 +77,7 @@ pub fn handle_window_event(window: &Window, event: &WindowEvent) {
     match event {
         // Granting a permission means leaving for System Settings, so the welcome guide stays put.
         WindowEvent::Focused(false) if preferences::current(window.app_handle()).onboarded => {
-            let state = window.state::<PopoverState>();
-            *state.hidden_by_blur_at.lock().unwrap() = Some(Instant::now());
-            let _ = window.hide();
+            hide_once_left(window);
         }
         WindowEvent::CloseRequested { api, .. } => {
             api.prevent_close();

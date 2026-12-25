@@ -6,6 +6,8 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSData, NSDictionary, NSString};
 
+use crate::platform::Content;
+
 // Password managers mark secrets with these types (nspasteboard.org convention);
 // anything carrying them must never be read into history.
 const PRIVATE_TYPES: &[&str] = &[
@@ -16,12 +18,6 @@ const PRIVATE_TYPES: &[&str] = &[
 ];
 const MAX_FORMATTING_BYTES: usize = 300_000;
 const MAX_SOURCE_IMAGE_BYTES: usize = 200_000_000;
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum Content {
-    Text { plain: String, rtf: Option<String>, html: Option<String> },
-    Image { png: Vec<u8>, width: u32, height: u32 },
-}
 
 /// Every representation of every copied item, so files, secrets and app-specific data survive a round trip.
 pub struct Snapshot(Vec<Vec<(String, Vec<u8>)>>);
@@ -45,7 +41,7 @@ pub fn write(content: &Content, plain_only: bool) -> bool {
     write_to(&NSPasteboard::generalPasteboard(), content, plain_only)
 }
 
-pub fn snapshot() -> Snapshot {
+pub fn snapshot() -> Option<Snapshot> {
     snapshot_of(&NSPasteboard::generalPasteboard())
 }
 
@@ -105,22 +101,21 @@ fn write_to(pasteboard: &NSPasteboard, content: &Content, plain_only: bool) -> b
     }
 }
 
-fn snapshot_of(pasteboard: &NSPasteboard) -> Snapshot {
-    let items = pasteboard.pasteboardItems().map(|items| {
-        items
-            .iter()
-            .map(|item| {
-                item.types()
-                    .iter()
-                    .map(|kind| {
-                        let bytes = item.dataForType(&kind).map(|data| data.to_vec()).unwrap_or_default();
-                        (kind.to_string(), bytes)
-                    })
-                    .collect()
-            })
-            .collect()
-    });
-    Snapshot(items.unwrap_or_default())
+fn snapshot_of(pasteboard: &NSPasteboard) -> Option<Snapshot> {
+    let items = pasteboard
+        .pasteboardItems()?
+        .iter()
+        .map(|item| {
+            item.types()
+                .iter()
+                .map(|kind| {
+                    let bytes = item.dataForType(&kind).map(|data| data.to_vec()).unwrap_or_default();
+                    (kind.to_string(), bytes)
+                })
+                .collect()
+        })
+        .collect();
+    Some(Snapshot(items))
 }
 
 fn restore_to(pasteboard: &NSPasteboard, snapshot: &Snapshot) -> bool {
@@ -169,7 +164,7 @@ mod tests {
         }
 
         fn overwrite_and_restore(&self) {
-            let saved = snapshot_of(&self.0);
+            let saved = snapshot_of(&self.0).unwrap();
             write_to(&self.0, &Content::Text { plain: "selected".into(), rtf: None, html: None }, true);
             assert!(restore_to(&self.0, &saved));
         }
@@ -189,7 +184,7 @@ mod tests {
         ]);
         scratch.overwrite_and_restore();
 
-        let restored = snapshot_of(&scratch.0).0;
+        let restored = snapshot_of(&scratch.0).unwrap().0;
         assert_eq!(restored.len(), 2);
         assert!(restored[1].contains(&(FILE_URL.into(), b"file:///tmp/b.txt".to_vec())));
     }

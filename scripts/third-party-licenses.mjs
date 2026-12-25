@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import process from "node:process";
 
 const OUTPUT = "src-tauri/resources/THIRD-PARTY-LICENSES.txt";
-const TARGET = "aarch64-apple-darwin";
+const TARGETS = ["aarch64-apple-darwin", "x86_64-pc-windows-msvc"];
 const LICENSE_FILE = /^(licen[cs]e|copying|notice|unlicense)/i;
 
 const run = (command, args, cwd = ".") =>
@@ -17,10 +17,10 @@ function licenseTexts(folder) {
     .map((entry) => readFileSync(join(folder, entry.name), "utf8").trim());
 }
 
-function shippedCrates() {
-  const tree = run("cargo", ["tree", "--target", TARGET, "-e", "normal", "--prefix", "none", "--locked"], "src-tauri");
+function shippedCrates(target) {
+  const tree = run("cargo", ["tree", "--target", target, "-e", "normal", "--prefix", "none", "--locked"], "src-tauri");
   const shipped = new Set(tree.split("\n").map((line) => line.split(" ").slice(0, 2).join(" ").replace(" v", " ")));
-  const metadata = run("cargo", ["metadata", "--format-version", "1", "--filter-platform", TARGET, "--locked"], "src-tauri");
+  const metadata = run("cargo", ["metadata", "--format-version", "1", "--filter-platform", target, "--locked"], "src-tauri");
   return JSON.parse(metadata)
     .packages.filter((crate) => crate.source && shipped.has(`${crate.name} ${crate.version}`))
     .map((crate) => ({
@@ -51,7 +51,8 @@ function groupByText(packages) {
   return [...users.entries()];
 }
 
-const packages = [...shippedNpmPackages(), ...shippedCrates()].sort((a, b) => a.name.localeCompare(b.name, "en"));
+const crates = new Map(TARGETS.flatMap(shippedCrates).map((crate) => [crate.name, crate]));
+const packages = [...shippedNpmPackages(), ...crates.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
 if (packages.length === 0) {
   console.error("No packages found");
   process.exit(1);

@@ -1,5 +1,5 @@
-use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread;
 use std::time::Duration;
 
@@ -8,21 +8,23 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::clock::now_ms;
 use crate::error::{AppError, AppResult, ErrorCode};
+use crate::platform::awake::Assertion;
 use crate::tray::{self, TitleSlot};
 
-const CAFFEINATE: &str = "/usr/bin/caffeinate";
 const CHANGED_EVENT: &str = "awake://changed";
-const EXIT_POLL: Duration = Duration::from_secs(2);
+const END_POLL: Duration = Duration::from_secs(2);
 const TRAY_MARK: &str = "☕";
 
 struct Session {
-    child: Child,
+    id: u64,
+    assertion: Assertion,
     keep_display_on: bool,
     ends_at_ms: Option<u64>,
 }
 
 #[derive(Default)]
 pub struct AwakeState {
+    last_id: AtomicU64,
     session: Mutex<Option<Session>>,
 }
 
@@ -43,19 +45,6 @@ fn status(state: &AwakeState) -> AwakeStatus {
     }
 }
 
-fn caffeinate_args(minutes: Option<u64>, keep_display_on: bool) -> Vec<String> {
-    let mut args = vec!["-i".to_owned()];
-    if keep_display_on {
-        args.push("-d".into());
-    }
-    if let Some(minutes) = minutes {
-        args.extend(["-t".into(), (minutes * 60).to_string()]);
-    }
-    // Ties caffeinate to DevKit so a quit or crash never leaves the Mac awake.
-    args.extend(["-w".into(), std::process::id().to_string()]);
-    args
-}
-
 fn changed(app: &AppHandle) {
     let state = app.state::<AwakeState>();
     let active = state.session.lock().unwrap().is_some();
@@ -64,9 +53,8 @@ fn changed(app: &AppHandle) {
 }
 
 fn stop_session(state: &AwakeState) {
-    if let Some(mut session) = state.session.lock().unwrap().take() {
-        let _ = session.child.kill();
-        let _ = session.child.wait();
+    if let Some(session) = state.session.lock().unwrap().take() {
+        session.assertion.end();
     }
 }
 
@@ -79,16 +67,16 @@ pub fn stop(app: &AppHandle) {
     }
 }
 
-fn watch_until_exit(app: AppHandle, pid: u32) {
+fn watch_until_over(app: AppHandle, id: u64) {
     thread::spawn(move || {
         loop {
-            thread::sleep(EXIT_POLL);
+            thread::sleep(END_POLL);
             let state = app.state::<AwakeState>();
             let mut session = state.session.lock().unwrap();
-            let Some(current) = session.as_mut().filter(|current| current.child.id() == pid) else {
+            let Some(current) = session.as_mut().filter(|current| current.id == id) else {
                 return;
             };
-            if matches!(current.child.try_wait(), Ok(Some(_)) | Err(_)) {
+            if current.assertion.is_over() {
                 *session = None;
                 drop(session);
                 changed(&app);
@@ -106,17 +94,12 @@ pub fn awake_start(
     keep_display_on: bool,
 ) -> AppResult<AwakeStatus> {
     stop_session(&state);
-    let child = Command::new(CAFFEINATE)
-        .args(caffeinate_args(minutes, keep_display_on))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
+    let assertion = Assertion::start(minutes, keep_display_on)
         .map_err(|error| AppError::with_detail(ErrorCode::KeepAwakeFailed, error))?;
-    let pid = child.id();
-    *state.session.lock().unwrap() =
-        Some(Session { child, keep_display_on, ends_at_ms: minutes.map(|minutes| now_ms() + minutes * 60_000) });
-    watch_until_exit(app.clone(), pid);
+    let id = state.last_id.fetch_add(1, Ordering::Relaxed) + 1;
+    let ends_at_ms = minutes.map(|minutes| now_ms() + minutes * 60_000);
+    *state.session.lock().unwrap() = Some(Session { id, assertion, keep_display_on, ends_at_ms });
+    watch_until_over(app.clone(), id);
     changed(&app);
     Ok(status(&state))
 }
@@ -131,16 +114,4 @@ pub fn awake_stop(app: AppHandle, state: State<AwakeState>) -> AwakeStatus {
 #[tauri::command]
 pub fn awake_status(state: State<AwakeState>) -> AwakeStatus {
     status(&state)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn builds_caffeinate_arguments() {
-        let pid = std::process::id().to_string();
-        assert_eq!(caffeinate_args(None, false), vec!["-i", "-w", &pid]);
-        assert_eq!(caffeinate_args(Some(30), true), vec!["-i", "-d", "-t", "1800", "-w", &pid]);
-    }
 }
