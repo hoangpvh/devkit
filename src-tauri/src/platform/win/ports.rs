@@ -4,7 +4,7 @@ use std::path::Path;
 
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind, Users};
 use windows::Win32::Foundation::{
-    E_ACCESSDENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, HWND, LPARAM, NO_ERROR, WPARAM,
+    E_ACCESSDENIED, ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, HWND, LPARAM, NO_ERROR, STILL_ACTIVE, WPARAM,
 };
 use windows::Win32::NetworkManagement::IpHelper::{
     GetExtendedTcpTable, MIB_TCP6ROW_OWNER_PID, MIB_TCP6TABLE_OWNER_PID, MIB_TCPROW_OWNER_PID, MIB_TCPTABLE_OWNER_PID,
@@ -12,7 +12,7 @@ use windows::Win32::NetworkManagement::IpHelper::{
 };
 use windows::Win32::Networking::WinSock::{ADDRESS_FAMILY, AF_INET, AF_INET6};
 use windows::Win32::System::Threading::{
-    IsProcessCritical, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, TerminateProcess,
+    GetExitCodeProcess, IsProcessCritical, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_TERMINATE, TerminateProcess,
 };
 use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
 use windows::core::BOOL;
@@ -50,7 +50,14 @@ pub fn stop(pid: i32, force: bool) -> AppResult<()> {
     if !force && ask_to_close(pid) {
         return Ok(());
     }
-    unsafe { TerminateProcess(process.handle(), EXIT_CODE) }.map_err(stop_error)
+    unsafe { TerminateProcess(process.handle(), EXIT_CODE) }
+        .map_err(|error| if has_ended(&process) { ErrorCode::ProcessGone.into() } else { stop_error(error) })
+}
+
+/// Windows keeps an ended process around while another program holds on to it, and refuses to end it again.
+fn has_ended(process: &Process) -> bool {
+    let mut code = 0;
+    unsafe { GetExitCodeProcess(process.handle(), &mut code) }.is_ok() && code != STILL_ACTIVE.0 as u32
 }
 
 /// Ending one of these stops Windows itself with a blue screen.
@@ -222,7 +229,6 @@ mod tests {
         let pid = child.id() as i32;
         stop(pid, false).unwrap();
         assert_eq!(child.wait().unwrap().code(), Some(EXIT_CODE as i32));
-        drop(child);
         assert_eq!(stop(pid, false), Err(ErrorCode::ProcessGone.into()));
     }
 
