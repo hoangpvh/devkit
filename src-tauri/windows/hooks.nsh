@@ -1,3 +1,9 @@
+; The installer notes its language on its last page, which a silent install does not show.
+; Without the note, uninstalling starts by asking for a language.
+!macro NSIS_HOOK_POSTINSTALL
+  WriteRegStr "${MUI_LANGDLL_REGISTRY_ROOT}" "${MUI_LANGDLL_REGISTRY_KEY}" "${MUI_LANGDLL_REGISTRY_VALUENAME}" $LANGUAGE
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   ${GetOptions} $CMDLINE "/ERASEDATA" $R0
   ${IfNot} ${Errors}
