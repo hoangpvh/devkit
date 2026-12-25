@@ -31,10 +31,13 @@ pub fn toggle(app: &AppHandle) {
         let _ = window.hide();
         return;
     }
-    if closed_just_now(app) {
-        return;
-    }
     open(app);
+}
+
+pub fn toggle_from_tray(app: &AppHandle) {
+    if !closed_just_now(app) {
+        toggle(app);
+    }
 }
 
 pub fn open(app: &AppHandle) {

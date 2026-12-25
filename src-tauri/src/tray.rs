@@ -74,7 +74,7 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
             tauri_plugin_positioner::on_tray_event(app, &event);
             popover::mark_tray_located(app);
             if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                popover::toggle(app);
+                popover::toggle_from_tray(app);
             }
         })
         .build(app)?;
