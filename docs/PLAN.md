@@ -119,12 +119,12 @@ Hoàng chọn ngày 2026-12-24: đủ năm module như bản Mac, chung kho mã,
 
 | # | Mục | Trạng thái |
 |---|---|---|
-| W1 | Test lõi qua trên cả hai hệ, trong CI | ⬜ |
-| W2 | Bộ cài chạy trên Windows sạch, app mở được, gỡ sạch | ⬜ |
+| W1 | Test lõi qua trên cả hai hệ, trong CI | ✅ 25/12/2026, chạy lại ở mỗi lần đẩy mã |
+| W2 | Bộ cài chạy trên Windows sạch, app mở được, gỡ sạch | ✅ 25/12/2026 trên máy Windows Server 2025 của GitHub: cài, mở, gỡ từ Cài đặt không để lại gì. Windows 10 và 11 xem W7 |
 | W3 | Năm module chạy trên Windows, có bằng chứng từng phần | ⬜ |
-| W4 | Giao diện Windows không còn chữ hay phím của Mac, đủ Anh và Việt, sáng và tối | ⬜ |
-| W5 | Cập nhật trong app chạy, gói bị sửa thì bị từ chối | ⬜ |
-| W6 | Bản Mac không đổi hành vi sau khi tách lõi | ⬜ Bản đóng gói đã qua lại kịch bản thử ngày 24/12/2026: năm module, đồng ý trước khi dịch, CSP, từ chối gói bị sửa, cập nhật, gỡ sạch, mất mạng. Còn mở: phần cần quyền Trợ năng (icon bôi đen, dán nhanh, khoá bàn phím), thử trên bản 1.1.0 |
+| W4 | Giao diện Windows không còn chữ hay phím của Mac, đủ Anh và Việt, sáng và tối | ✅ 25/12/2026, xem ảnh từng màn hình do CI chụp |
+| W5 | Cập nhật trong app chạy, gói bị sửa thì bị từ chối | ✅ 25/12/2026, trong CI, với khoá ký thử. Từ chối cả gói cũ giả làm bản mới |
+| W6 | Bản Mac không đổi hành vi sau khi tách lõi | ⬜ Bản đóng gói đã qua lại kịch bản thử ngày 25/12/2026: năm module, đồng ý trước khi dịch, CSP, từ chối gói bị sửa, cập nhật, gỡ sạch, mất mạng. Còn mở: phần cần quyền Trợ năng (icon bôi đen, dán nhanh, khoá bàn phím), thử trên bản 1.1.0 |
 | W7 | Hoàng thử tay trên máy Windows thật | ⬜ |
 
 ## 7. Rủi ro và chi phí
