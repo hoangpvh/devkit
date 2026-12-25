@@ -27,6 +27,8 @@ $box.Multiline = $true
 $box.Dock = "Fill"
 $box.Font = New-Object System.Drawing.Font "Segoe UI", 14
 $box.Add_TextChanged({ [System.IO.File]::WriteAllText($Mirror, $box.Text) })
+# A multiline WinForms box leaves Ctrl+A to the program around it.
+$box.Add_KeyDown({ if ($_.Control -and $_.KeyCode -eq "A") { $box.SelectAll(); $_.SuppressKeyPress = $true } })
 $notes.Controls.Add($box)
 $canvas = New-Object Canvas
 $notes.Add_Shown({ $canvas.Show(); $notes.Activate(); [System.IO.File]::WriteAllText($Mirror, "") })

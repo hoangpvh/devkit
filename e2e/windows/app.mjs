@@ -14,6 +14,7 @@ export const INSTALL_DIR = join(process.env.LOCALAPPDATA, "DevKit");
 export const DATA_DIRS = [process.env.APPDATA, process.env.LOCALAPPDATA].map((root) => join(root, "com.phamhoang.devkit"));
 export const EXECUTABLE = join(INSTALL_DIR, "devkit.exe");
 export const START_MENU_LINK = join(process.env.APPDATA, "Microsoft/Windows/Start Menu/Programs/DevKit.lnk");
+export const DESKTOP_LINK = join(process.env.USERPROFILE, "Desktop/DevKit.lnk");
 const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const UNINSTALL_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DevKit";
 

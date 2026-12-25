@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
-  DATA_DIRS, EXECUTABLE, INSTALL_DIR, START_MENU_LINK, connect, install, launch, loginItem, processIds, uninstallEntry, until,
+  DATA_DIRS, DESKTOP_LINK, EXECUTABLE, INSTALL_DIR, START_MENU_LINK, connect, install, launch, loginItem, processIds, uninstallEntry, until,
 } from "./app.mjs";
 import { powershell } from "./desktop.mjs";
 import { OUTPUT, check, desktop, finish, step } from "./report.mjs";
@@ -87,7 +87,8 @@ const notes = powershell("notes.ps1", "-Mirror", mirror);
 await step("opens another app to work in", () => until("the notes window", () => existsSync(mirror), 30_000), { required: true });
 
 await step("Escape hides the popover and Ctrl+Alt+D brings it back", async () => {
-  await desktop.click({ x: (await popover()).x + 220, y: (await popover()).y + 570 });
+  await openPopover();
+  await inFront("DevKit");
   await desktop.press("Escape");
   await gone("the popover", popover);
   await openPopover();
@@ -141,7 +142,8 @@ await step("System shows this computer", async () => {
   const { metrics, apps } = await app.main.invoke("system_snapshot");
   check(Math.abs(metrics.memoryTotal - totalmem()) < 1e6, `memory is ${metrics.memoryTotal} of ${totalmem()}`);
   check(metrics.diskTotal > 0 && metrics.diskUsed > 0 && apps.length > 10, JSON.stringify(metrics));
-  check(apps.every(({ name }) => !name.endsWith(".exe")), "app names end in .exe");
+  const badNames = apps.filter(({ name }) => !name.trim() || name.toLowerCase().endsWith(".exe"));
+  check(badNames.length === 0, `unreadable names: ${JSON.stringify(badNames)}`);
 });
 
 await step("Clipboard keeps text with the app it came from, and images", async () => {
@@ -216,7 +218,7 @@ await step("translates after consent", async () => {
 
 await step("reads aloud, or says why not", async () => {
   await app.translator.evaluate(
-    `window.__spoken = new Promise((done) => window.__TAURI_INTERNALS__.invoke("plugin:event|listen", { event: "speech://finished", target: { kind: "Any" }, handler: window.__TAURI_INTERNALS__.transformCallback(() => done("finished")) }))`,
+    `window.__spoken = new Promise((done) => window.__TAURI_INTERNALS__.invoke("plugin:event|listen", { event: "speech://finished", target: { kind: "Any" }, handler: window.__TAURI_INTERNALS__.transformCallback(() => done("finished")) })); undefined`,
   );
   const started = await app.translator.evaluate(
     `window.__TAURI_INTERNALS__.invoke("speech_speak", { text: "Hello", language: "en" }).then(() => "started", (error) => error.code + " " + (error.detail ?? ""))`,
@@ -353,7 +355,7 @@ await step("uninstalls from Settings and leaves nothing behind", async () => {
   await until("DevKit to quit", () => processIds().length === 0);
   await until("the program folder to go", () => !existsSync(EXECUTABLE), 60_000);
   const left = () => [
-    ...[INSTALL_DIR, START_MENU_LINK, ...DATA_DIRS].filter((path) => existsSync(path)),
+    ...[INSTALL_DIR, START_MENU_LINK, DESKTOP_LINK, ...DATA_DIRS].filter((path) => existsSync(path)),
     ...(loginItem() ? ["the login item"] : []),
     ...(uninstallEntry() ? ["the entry in Windows Settings"] : []),
   ];
