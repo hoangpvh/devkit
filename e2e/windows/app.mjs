@@ -161,7 +161,8 @@ export async function connect() {
   const pages = {};
   for (const target of targets) {
     const page = await Page.connect(target);
-    pages[await page.evaluate("window.__TAURI_INTERNALS__.metadata.currentWindow.label")] = page;
+    const label = await until("a page to load", () => page.evaluate("window.__TAURI_INTERNALS__?.metadata.currentWindow.label"));
+    pages[label] = page;
   }
   await until("the interface", async () => (await pages.main.text()).trim());
   return pages;
