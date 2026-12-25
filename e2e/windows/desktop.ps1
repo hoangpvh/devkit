@@ -1,6 +1,6 @@
 # Reads one JSON request per line and answers with one JSON line. Acts on the real desktop: keys, mouse, clipboard, screen.
 $ErrorActionPreference = "Stop"
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
 Add-Type -ReferencedAssemblies System.Core -TypeDefinition @"
 using System;
 using System.Collections;
@@ -14,6 +14,7 @@ public static class Desktop {
     [StructLayout(LayoutKind.Explicit)] struct Either { [FieldOffset(0)] public MouseInput Mouse; [FieldOffset(0)] public KeyInput Key; }
     [StructLayout(LayoutKind.Sequential)] struct Input { public uint Type; public Either Data; }
     [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)] struct Spot { public int X, Y; }
     delegate bool Visit(IntPtr window, IntPtr data);
 
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
@@ -25,6 +26,8 @@ public static class Desktop {
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr window, StringBuilder text, int max);
     [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(Spot spot);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr window, uint kind);
 
     static readonly HashSet<int> Extended = new HashSet<int> { 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E, 0x5B };
 
@@ -71,6 +74,11 @@ public static class Desktop {
         return found.ToArray();
     }
 
+    public static string TitleAt(int x, int y) {
+        const uint Root = 2;
+        return Title(GetAncestor(WindowFromPoint(new Spot { X = x, Y = y }), Root));
+    }
+
     public static object Foreground() {
         var window = GetForegroundWindow();
         uint process; GetWindowThreadProcessId(window, out process);
@@ -103,6 +111,12 @@ function Invoke-Request($request) {
         }
         "windows" { return , [Desktop]::Windows($request.process) }
         "foreground" { return [Desktop]::Foreground() }
+        "windowAt" { return [Desktop]::TitleAt($request.x, $request.y) }
+        "focused" {
+            $element = [System.Windows.Automation.AutomationElement]::FocusedElement
+            $patterns = $element.GetSupportedPatterns() | ForEach-Object { $_.ProgrammaticName -replace "PatternIdentifiers.Pattern", "" }
+            return "$($element.Current.ClassName) with $($patterns -join ', ')"
+        }
         "workArea" {
             $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
             return @{ x = $area.X; y = $area.Y; width = $area.Width; height = $area.Height }

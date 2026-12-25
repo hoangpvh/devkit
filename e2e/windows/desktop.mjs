@@ -39,6 +39,8 @@ export class Desktop {
   drag = (from, to) => this.#ask({ do: "drag", from, to });
   windowsOf = async (process) => (await this.#ask({ do: "windows", process })) ?? [];
   foreground = () => this.#ask({ do: "foreground" });
+  windowAt = ({ x, y }) => this.#ask({ do: "windowAt", x: Math.round(x), y: Math.round(y) });
+  focused = () => this.#ask({ do: "focused" });
   workArea = () => this.#ask({ do: "workArea" });
   screenshot = (path) => this.#ask({ do: "screenshot", path });
   copyText = (text) => this.#ask({ do: "copyText", text });

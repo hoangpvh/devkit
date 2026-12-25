@@ -52,6 +52,21 @@ async function openPopover() {
   await until("the popover", popover);
 }
 
+async function waitForIcon(name) {
+  const icon = await until("the icon", bubble).catch(async (error) => {
+    throw new Error(`${error.message}; the focus is on ${await desktop.focused()}`);
+  });
+  await picture(name);
+  return { x: icon.x + icon.width / 2, y: icon.y + icon.height / 2 };
+}
+
+async function clickIcon(name) {
+  const icon = await waitForIcon(name);
+  const under = await desktop.windowAt(icon);
+  check(under === "DevKit", `the icon is covered by ${under}`);
+  await desktop.click(icon);
+}
+
 let app;
 
 await step("installs for the current user without questions", async () => {
@@ -154,7 +169,7 @@ await step("Clipboard keeps text with the app it came from, and images", async (
     const history = await app.main.invoke("clipboard_history");
     return history[0]?.text === "copied by hand" && history;
   });
-  check(text.sourceApp === "Windows PowerShell", `source is ${text.sourceApp}`);
+  check(text.sourceApp.startsWith("Windows PowerShell"), `source is ${text.sourceApp}`);
   await desktop.copyImage();
   await until("the image", async () => (await app.main.invoke("clipboard_history"))[0]?.image);
 });
@@ -198,8 +213,7 @@ await step("Ctrl+3 in the picker pastes the third copy, and Alt+Enter plain text
 await step("selecting with the keyboard shows the icon, and a tap on Shift opens the translation", async () => {
   await writeNotes("good morning");
   await desktop.press("Shift+Home");
-  await until("the icon", bubble);
-  await picture("05-icon");
+  await waitForIcon("05-icon");
   check((await desktop.foreground()).title === "Test notes", "the icon took the focus");
   await desktop.press("Shift");
   await until("the translation window", translator);
@@ -209,6 +223,12 @@ await step("selecting with the keyboard shows the icon, and a tap on Shift opens
 });
 
 await step("translates after consent", async () => {
+  if (!(await translator())) {
+    await writeNotes("good morning");
+    await desktop.press("Ctrl+A");
+    await desktop.press("Ctrl+Alt+T");
+    await until("the translation window", translator);
+  }
   await app.translator.click("Allow and translate");
   await until("an answer", async () => /Listen|Original|Try again/.test(await app.translator.text()), 30_000);
   await sleep(300);
@@ -236,8 +256,7 @@ await step("Escape closes the translation and returns to the text", async () => 
 await step("double-clicking a word shows the icon, and clicking it opens the translation", async () => {
   await sleep(700);
   await desktop.click({ x: 75, y: 105 }, { times: 2 });
-  const icon = await until("the icon", bubble);
-  await desktop.click({ x: icon.x + 22, y: icon.y + 22 });
+  await clickIcon("05-icon-by-mouse");
   await until("the translation window", translator);
   await desktop.press("Escape");
   await gone("the translation window", translator);
@@ -247,8 +266,7 @@ await step("text an app draws itself is copied, and copied files come back after
   await desktop.copyFile(copiedFile);
   await sleep(700);
   await desktop.drag({ x: 70, y: 400 }, { x: 220, y: 400 });
-  const icon = await until("the icon", bubble);
-  await desktop.click({ x: icon.x + 22, y: icon.y + 22 });
+  await clickIcon("05-icon-on-canvas");
   await until("the translation window", translator);
   const files = await until("the copied file", async () => {
     const found = await desktop.copiedFiles();

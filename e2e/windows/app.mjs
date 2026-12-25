@@ -15,7 +15,7 @@ export const DATA_DIRS = [process.env.APPDATA, process.env.LOCALAPPDATA].map((ro
 export const EXECUTABLE = join(INSTALL_DIR, "devkit.exe");
 export const START_MENU_LINK = join(process.env.APPDATA, "Microsoft/Windows/Start Menu/Programs/DevKit.lnk");
 export const DESKTOP_LINK = join(process.env.USERPROFILE, "Desktop/DevKit.lnk");
-const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+const RUN_KEY = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const UNINSTALL_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DevKit";
 
 /** Waits until `probe` returns something truthy, and names what it waited for when it never does. */
@@ -43,7 +43,8 @@ function registry(key, name) {
   }
 }
 
-export const loginItem = () => registry(RUN_KEY, "DevKit");
+/** The login item belongs to the user, or to the whole PC when DevKit runs as administrator, as in CI. */
+export const loginItem = () => registry(`HKCU\\${RUN_KEY}`, "DevKit") ?? registry(`HKLM\\${RUN_KEY}`, "DevKit");
 export const uninstallEntry = () => registry(UNINSTALL_KEY);
 
 export const processIds = () =>
