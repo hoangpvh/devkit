@@ -3,7 +3,9 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Monitor, PhysicalPosition, WebviewWindow, Window};
 use windows::Win32::Foundation::HWND;
-use windows::Win32::UI::WindowsAndMessaging::{SW_HIDE, SW_SHOWNOACTIVATE, ShowWindow};
+use windows::Win32::UI::WindowsAndMessaging::{
+    HWND_TOPMOST, SW_HIDE, SWP_NOACTIVATE, SWP_NOSIZE, SWP_SHOWWINDOW, SetWindowPos, ShowWindow,
+};
 
 use super::focus;
 use super::placement::{Area, corner_nearest, origin_near};
@@ -26,16 +28,19 @@ pub fn present_popover(app: &AppHandle, window: &WebviewWindow, _tray_located: b
 }
 
 pub fn present_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: Size) {
-    move_near(app, window, anchor, gap);
+    if let Some(origin) = origin_beside(app, window, anchor, gap) {
+        move_to(window, origin);
+    }
     present(app, window);
 }
 
 /// Tauri's own `show` activates the window, which would take focus away from the selected text.
+/// Showing it in any other way leaves it behind an app that is itself always on top, unless it is raised as well.
 pub fn present_passively_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: Size) {
     focus::remember();
-    move_near(app, window, anchor, gap);
-    if let Ok(handle) = window.hwnd() {
-        let _ = unsafe { ShowWindow(handle, SW_SHOWNOACTIVATE) };
+    if let (Some(origin), Ok(handle)) = (origin_beside(app, window, anchor, gap), window.hwnd()) {
+        let show = SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW;
+        let _ = unsafe { SetWindowPos(handle, Some(HWND_TOPMOST), origin.x as i32, origin.y as i32, 0, 0, show) };
     }
 }
 
@@ -59,19 +64,15 @@ pub fn after_leaving(window: &Window, hide: impl FnOnce() + Send + 'static) {
     });
 }
 
-fn move_near(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: Size) {
+fn origin_beside(app: &AppHandle, window: &WebviewWindow, anchor: Anchor, gap: Size) -> Option<Point> {
     let point = match anchor {
         Anchor::Text(point) => point,
-        Anchor::Mouse => match app.cursor_position() {
-            Ok(cursor) => Point { x: cursor.x, y: cursor.y },
-            Err(_) => return,
-        },
+        Anchor::Mouse => app.cursor_position().map(|cursor| Point { x: cursor.x, y: cursor.y }).ok()?,
     };
     let monitor =
-        app.monitor_from_point(point.x, point.y).ok().flatten().or_else(|| app.primary_monitor().ok().flatten());
-    if let Some(monitor) = monitor {
-        place(window, &monitor, |panel, area, scale| origin_near(point, panel, area, gap, scale));
-    }
+        app.monitor_from_point(point.x, point.y).ok().flatten().or_else(|| app.primary_monitor().ok().flatten())?;
+    let (panel, area) = sizes_on(&monitor, window)?;
+    Some(origin_near(point, panel, area, gap, monitor.scale_factor()))
 }
 
 fn move_next_to_tray(app: &AppHandle, window: &WebviewWindow) {
@@ -82,27 +83,27 @@ fn move_next_to_tray(app: &AppHandle, window: &WebviewWindow) {
     let monitor = icon
         .and_then(|icon| app.monitor_from_point(icon.x, icon.y).ok().flatten())
         .or_else(|| app.primary_monitor().ok().flatten());
-    if let Some(monitor) = monitor {
-        place(window, &monitor, |panel, area, scale| {
-            let taskbar_corner = Point { x: area.origin.x + area.size.width, y: area.origin.y + area.size.height };
-            corner_nearest(icon.unwrap_or(taskbar_corner), panel, area, scale)
-        });
+    if let Some(monitor) = monitor
+        && let Some((panel, area)) = sizes_on(&monitor, window)
+    {
+        let taskbar_corner = Point { x: area.origin.x + area.size.width, y: area.origin.y + area.size.height };
+        move_to(window, corner_nearest(icon.unwrap_or(taskbar_corner), panel, area, monitor.scale_factor()));
     }
 }
 
+fn move_to(window: &WebviewWindow, origin: Point) {
+    let _ = window.set_position(PhysicalPosition::new(origin.x, origin.y));
+}
+
 /// A window changes size when it moves to a screen with another scale, so its size there is worked out first.
-fn place(window: &WebviewWindow, monitor: &Monitor, origin: impl FnOnce(Size, Area, f64) -> Point) {
-    let (Ok(size), Ok(window_scale)) = (window.outer_size(), window.scale_factor()) else {
-        return;
-    };
-    let scale = monitor.scale_factor();
-    let resize = scale / window_scale;
+fn sizes_on(monitor: &Monitor, window: &WebviewWindow) -> Option<(Size, Area)> {
+    let size = window.outer_size().ok()?;
+    let resize = monitor.scale_factor() / window.scale_factor().ok()?;
     let panel = Size { width: f64::from(size.width) * resize, height: f64::from(size.height) * resize };
     let work_area = monitor.work_area();
     let area = Area {
         origin: Point { x: f64::from(work_area.position.x), y: f64::from(work_area.position.y) },
         size: Size { width: f64::from(work_area.size.width), height: f64::from(work_area.size.height) },
     };
-    let origin = origin(panel, area, scale);
-    let _ = window.set_position(PhysicalPosition::new(origin.x, origin.y));
+    Some((panel, area))
 }
