@@ -33,7 +33,7 @@ pub fn read_selected_text(app: &AppHandle) -> Selection {
 
 pub fn selected_text_via_copy(app: &AppHandle) -> Option<String> {
     clipboard::suppress_recording(app, SUPPRESS_HISTORY_FOR);
-    let saved = pasteboard::snapshot();
+    let saved = pasteboard::snapshot()?;
     let before = pasteboard::change_count();
     keys::send_copy();
 

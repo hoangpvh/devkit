@@ -6,7 +6,7 @@ use crate::platform::Content;
 
 const OPEN_ATTEMPTS: usize = 20;
 const MAX_FORMATTING_BYTES: usize = 300_000;
-const MAX_SNAPSHOT_BYTES: usize = 200_000_000;
+const MAX_SNAPSHOT_BYTES: usize = 500_000_000;
 const HTML_FORMAT: &str = "HTML Format";
 const RTF_FORMAT: &str = "Rich Text Format";
 const PNG_FORMAT: &str = "PNG";
@@ -64,20 +64,20 @@ pub fn write(content: &Content, plain_only: bool) -> bool {
     }
 }
 
-pub fn snapshot() -> Snapshot {
-    let Ok(_clipboard) = Clipboard::new_attempts(OPEN_ATTEMPTS) else {
-        return Snapshot(Vec::new());
-    };
-    let mut budget = MAX_SNAPSHOT_BYTES;
+/// `None` when not everything could be saved, because restoring the rest would lose part of what was copied.
+pub fn snapshot() -> Option<Snapshot> {
+    snapshot_within(MAX_SNAPSHOT_BYTES)
+}
+
+fn snapshot_within(mut budget: usize) -> Option<Snapshot> {
+    let _clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).ok()?;
     let mut saved = Vec::new();
     for format in raw::EnumFormats::new().filter(|format| is_plain_memory(*format)) {
         let bytes = read_format(format).unwrap_or_default();
-        if bytes.len() <= budget {
-            budget -= bytes.len();
-            saved.push((format, bytes));
-        }
+        budget = budget.checked_sub(bytes.len())?;
+        saved.push((format, bytes));
     }
-    Snapshot(saved)
+    Some(Snapshot(saved))
 }
 
 pub fn restore(snapshot: &Snapshot) -> bool {
@@ -203,7 +203,7 @@ mod tests {
     }
 
     fn overwrite_and_restore() {
-        let saved = snapshot();
+        let saved = snapshot().unwrap();
         assert!(write(&text("selected"), true));
         assert!(restore(&saved));
     }
@@ -227,6 +227,14 @@ mod tests {
 
         let _open = Clipboard::new_attempts(OPEN_ATTEMPTS).unwrap();
         assert!(read_format(formats::CF_HDROP).unwrap().starts_with(&file));
+    }
+
+    #[test]
+    fn a_clipboard_too_large_to_save_whole_is_not_saved_in_part() {
+        let _clipboard = borrow_clipboard();
+        assert!(write(&text("a long text"), true));
+        assert!(snapshot_within(8).is_none());
+        assert_eq!(read(), Some(text("a long text")));
     }
 
     #[test]
