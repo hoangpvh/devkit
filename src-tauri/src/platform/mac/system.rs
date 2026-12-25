@@ -9,6 +9,10 @@ pub fn system_drive() -> &'static Path {
     Path::new("/")
 }
 
+pub fn counts_as_process(_pid: u32) -> bool {
+    true
+}
+
 pub fn counts_as_network(interface: &str) -> bool {
     interface.starts_with(PHYSICAL_INTERFACE_PREFIX)
 }

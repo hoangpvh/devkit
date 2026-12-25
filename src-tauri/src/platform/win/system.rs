@@ -16,6 +16,11 @@ pub fn system_drive() -> &'static Path {
     &DRIVE
 }
 
+/// Windows lists the time it spends idle as process 0.
+pub fn counts_as_process(pid: u32) -> bool {
+    pid != 0
+}
+
 /// sysinfo already leaves out virtual and disconnected adapters on Windows.
 pub fn counts_as_network(_interface: &str) -> bool {
     true

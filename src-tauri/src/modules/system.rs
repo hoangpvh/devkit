@@ -9,7 +9,7 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::error::{AppError, AppResult, ErrorCode};
 use crate::modules::storage;
-use crate::platform::system::{app_name, counts_as_network, memory_pressure, system_drive};
+use crate::platform::system::{app_name, counts_as_network, counts_as_process, memory_pressure, system_drive};
 use crate::preferences::{self, ModuleId};
 use crate::tray::{self, TitleSlot};
 
@@ -148,7 +148,8 @@ impl Sampler {
             true,
             ProcessRefreshKind::nothing().with_cpu().with_memory().with_exe(UpdateKind::OnlyIfNotSet),
         );
-        let processes = self.system.processes().values().map(|process| ProcessSample {
+        let listed = self.system.processes().values().filter(|process| counts_as_process(process.pid().as_u32()));
+        let processes = listed.map(|process| ProcessSample {
             pid: process.pid().as_u32(),
             app: app_name(process.exe(), &process.name().to_string_lossy()),
             cpu_percent: process.cpu_usage(),
