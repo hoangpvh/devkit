@@ -12,9 +12,20 @@ mod shortcuts;
 mod tray;
 mod updates;
 
+use tauri::{AppHandle, WebviewWindowBuilder};
+
 #[tauri::command]
-fn quit_app(app: tauri::AppHandle) {
+fn quit_app(app: AppHandle) {
     app.exit(0);
+}
+
+/// On Windows the page in one window already calls commands while the next window is being created,
+/// so Tauri must not create them before the state those commands need is in place.
+fn create_windows(app: &AppHandle) -> tauri::Result<()> {
+    for config in &app.config().app.windows {
+        WebviewWindowBuilder::from_config(app, config)?.build()?;
+    }
+    Ok(())
 }
 
 pub fn run() {
@@ -81,18 +92,19 @@ pub fn run() {
             modules::translate::translate_set_email,
         ])
         .setup(|app| {
+            let handle = app.handle().clone();
+            preferences::start(&handle);
+            tray::create(&handle)?;
+            modules::clipboard::start(&handle);
+            modules::system::start(&handle);
+            shortcuts::start(&handle);
+            bubble::start(&handle);
+            permissions::start(&handle);
+            updates::start(&handle);
+            create_windows(&handle)?;
             platform::prepare(app);
-            let app = app.handle();
-            preferences::start(app);
-            tray::create(app)?;
-            modules::clipboard::start(app);
-            modules::system::start(app);
-            shortcuts::start(app);
-            bubble::start(app);
-            permissions::start(app);
-            updates::start(app);
-            if !preferences::current(app).onboarded {
-                popover::open(app);
+            if !preferences::current(&handle).onboarded {
+                popover::open(&handle);
             }
             Ok(())
         })

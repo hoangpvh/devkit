@@ -4,6 +4,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "DevKit",
         "width": 440,
         "height": 580,
@@ -16,6 +17,7 @@
       },
       {
         "label": "picker",
+        "create": false,
         "title": "DevKit Clipboard",
         "url": "index.html",
         "width": 380,
@@ -29,6 +31,7 @@
       },
       {
         "label": "translator",
+        "create": false,
         "title": "DevKit Translate",
         "url": "index.html",
         "width": 360,
@@ -44,6 +47,7 @@
       },
       {
         "label": "bubble",
+        "create": false,
         "title": "DevKit",
         "url": "index.html",
         "width": 44,
@@ -60,6 +64,7 @@
       },
       {
         "label": "keylock",
+        "create": false,
         "title": "DevKit Keyboard Lock",
         "url": "index.html",
         "width": 340,
