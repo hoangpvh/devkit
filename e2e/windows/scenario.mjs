@@ -230,7 +230,7 @@ await step("translates after consent", async () => {
     await until("the translation window", translator);
   }
   await app.translator.click("Allow and translate");
-  await until("an answer", async () => /Listen|Original|Try again/.test(await app.translator.text()), 30_000);
+  await until("an answer", async () => !(await app.translator.text()).includes("Translating"), 30_000);
   await sleep(300);
   await picture("07-translation");
   return (await app.translator.text()).split("\n").slice(-4).join(" | ");

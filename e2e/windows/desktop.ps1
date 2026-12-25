@@ -18,6 +18,7 @@ public static class Desktop {
     delegate bool Visit(IntPtr window, IntPtr data);
 
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint count, Input[] inputs, int size);
+    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint key, uint kind);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] static extern bool EnumWindows(Visit visit, IntPtr data);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr window);
@@ -34,8 +35,11 @@ public static class Desktop {
     public static void BeDpiAware() { SetProcessDPIAware(); }
 
     public static void Key(int key, bool down) {
+        const uint ToScanCode = 0;
+        // Web pages learn which key was pressed from its scan code, which a real keyboard always sends.
+        var scan = (ushort)MapVirtualKey((uint)key, ToScanCode);
         var input = new Input { Type = 1 };
-        input.Data.Key = new KeyInput { Key = (ushort)key, Flags = (down ? 0u : 2u) | (Extended.Contains(key) ? 1u : 0u) };
+        input.Data.Key = new KeyInput { Key = (ushort)key, Scan = scan, Flags = (down ? 0u : 2u) | (Extended.Contains(key) ? 1u : 0u) };
         Send(input);
     }
 
