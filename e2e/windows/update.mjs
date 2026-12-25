@@ -1,7 +1,7 @@
 // Installs an older test build, offers it a tampered update and then the real one.
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
-import { allowDebuggingAfterUpdate, connect, install, launch, processIds, until } from "./app.mjs";
+import { allowDebugging, connect, install, launch, processIds, until } from "./app.mjs";
 import { check, finish, step } from "./report.mjs";
 
 const PORT = 8765;
@@ -28,13 +28,12 @@ const tryToInstall = async () => {
 };
 
 await step("installs the older version", async () => {
-  allowDebuggingAfterUpdate();
   await install(oldInstaller);
   launch();
   app = await connect();
   await app.main.invoke("preferences_update", { patch: { onboarded: true, checkForUpdates: true } });
   firstProcess = processIds()[0];
-});
+}, { required: true });
 
 await step("refuses an update that was changed on the way", async () => {
   const outcome = await tryToInstall();
@@ -51,6 +50,7 @@ await step("refuses an old package announced as a newer version", async () => {
 
 await step("installs the genuine update and starts again with the same settings", async () => {
   announced = newVersion;
+  allowDebugging();
   await app.main.evaluate(`window.__TAURI_INTERNALS__.invoke("updates_check")`);
   app.main.invoke("updates_install").catch(() => undefined);
   await until("the old version to quit", () => !processIds().includes(firstProcess), 60_000);

@@ -6,7 +6,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 const DEBUG_PORT = 9222;
 const DEBUG_ARGUMENT = `--remote-debugging-port=${DEBUG_PORT}`;
-const WEBVIEW_POLICY = "HKCU\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+const WEBVIEW_POLICY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
 const LABELS = ["main", "picker", "translator", "bubble", "keylock"];
 
 export const INSTALL_DIR = join(process.env.LOCALAPPDATA, "DevKit");
@@ -55,7 +55,25 @@ export async function install(installer) {
   await until("the installed program", () => existsSync(EXECUTABLE), 60_000);
 }
 
+/** WebView2 ignores the environment of an app that runs as administrator, as every app does in CI, but not this policy. */
+export function allowDebugging() {
+  try {
+    execFileSync("reg", ["add", WEBVIEW_POLICY, "/v", "devkit.exe", "/d", DEBUG_ARGUMENT, "/f"], { stdio: "ignore" });
+  } catch {
+    console.log("not running as administrator, so only the environment allows debugging");
+  }
+}
+
+function stopAllowingDebugging() {
+  try {
+    execFileSync("reg", ["delete", WEBVIEW_POLICY, "/v", "devkit.exe", "/f"], { stdio: "ignore" });
+  } catch {
+    return;
+  }
+}
+
 export function launch() {
+  allowDebugging();
   const child = spawn(EXECUTABLE, {
     detached: true,
     stdio: "ignore",
@@ -63,10 +81,6 @@ export function launch() {
   });
   child.unref();
 }
-
-/** The updater starts DevKit through Explorer, which does not pass on the environment of this script. */
-export const allowDebuggingAfterUpdate = () =>
-  execFileSync("reg", ["add", WEBVIEW_POLICY, "/v", "devkit.exe", "/d", DEBUG_ARGUMENT, "/f"], { stdio: "ignore" });
 
 /** One DevKit window, driven through the debugging port of its web view. */
 class Page {
@@ -137,7 +151,10 @@ export async function connect() {
       return pages.length >= LABELS.length && pages;
     },
     60_000,
-  );
+  ).catch((error) => {
+    throw new Error(`${error.message}. DevKit processes: ${processIds().join(", ") || "none"}`);
+  });
+  stopAllowingDebugging();
   const pages = {};
   for (const target of targets) {
     const page = await Page.connect(target);

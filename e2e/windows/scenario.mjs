@@ -9,8 +9,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
   DATA_DIRS, EXECUTABLE, INSTALL_DIR, START_MENU_LINK, connect, install, launch, loginItem, processIds, uninstallEntry, until,
 } from "./app.mjs";
-import { Desktop, powershell } from "./desktop.mjs";
-import { OUTPUT, check, finish, step } from "./report.mjs";
+import { powershell } from "./desktop.mjs";
+import { OUTPUT, check, desktop, finish, step } from "./report.mjs";
 
 const [installer] = process.argv.slice(2);
 const TEST_PORT = 43110;
@@ -21,7 +21,6 @@ const copiedFile = join(work, "report.txt");
 mkdirSync(project, { recursive: true });
 writeFileSync(copiedFile, "report");
 
-const desktop = new Desktop();
 const picture = (name) => desktop.screenshot(resolve(OUTPUT, `${name}.png`));
 const windows = () => desktop.windowsOf(processIds()[0]);
 const windowOf = async (title, fits = () => true) => (await windows()).find((found) => found.title === title && fits(found));
@@ -60,11 +59,14 @@ await step("installs for the current user without questions", async () => {
   check(existsSync(START_MENU_LINK), "no Start menu entry");
   const entry = uninstallEntry();
   check(entry?.includes("DisplayVersion"), "not listed in Windows Settings › Apps");
-});
+}, { required: true });
 
-await step("opens the welcome guide next to the clock", async () => {
+await step("starts", async () => {
   launch();
   app = await connect();
+}, { required: true });
+
+await step("opens the welcome guide next to the clock", async () => {
   const window = await until("the popover", popover, 20_000);
   const area = await desktop.workArea();
   await picture("01-welcome");
@@ -82,7 +84,7 @@ await step("walks through the guide in two steps", async () => {
 });
 
 const notes = powershell("notes.ps1", "-Mirror", mirror);
-await until("the notes window", () => existsSync(mirror), 30_000);
+await step("opens another app to work in", () => until("the notes window", () => existsSync(mirror), 30_000), { required: true });
 
 await step("Escape hides the popover and Ctrl+Alt+D brings it back", async () => {
   await desktop.click({ x: (await popover()).x + 220, y: (await popover()).y + 570 });

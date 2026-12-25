@@ -43,6 +43,21 @@ jobs:
       - run: cargo test --locked
         working-directory: src-tauri
 
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          cache-on-failure: true
+      - run: rustup component add clippy
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: src-tauri
+      - run: cargo test --locked
+        working-directory: src-tauri
+
   windows:
     runs-on: windows-latest
     timeout-minutes: 45
@@ -56,12 +71,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - run: rustup component add clippy
+          cache-on-failure: true
       - run: pnpm install --frozen-lockfile
-      - run: cargo clippy --all-targets --locked -- -D warnings
-        working-directory: src-tauri
-      - run: cargo test --locked
-        working-directory: src-tauri
       - name: Build the installer
         run: pnpm tauri build -- --locked
         env:
@@ -92,6 +103,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
       - run: pnpm install --frozen-lockfile
       - run: node e2e/windows/build-update-pair.mjs
       - run: node e2e/windows/update.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: windows-update-pictures
+          path: e2e-results/*.png

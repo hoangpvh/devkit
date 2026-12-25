@@ -10,7 +10,10 @@ const NEW_VERSION = "0.9.1";
 const output = resolve("e2e-results");
 mkdirSync(output, { recursive: true });
 
-const pnpm = (...args) => execFileSync("pnpm", args, { stdio: "inherit", shell: true, env: { ...process.env, ...signing } });
+// These builds only have to update, so they skip the optimization that makes the released one slow to build.
+const quickBuild = { CARGO_PROFILE_RELEASE_LTO: "off", CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16", CARGO_PROFILE_RELEASE_OPT_LEVEL: "1" };
+const pnpm = (...args) =>
+  execFileSync("pnpm", args, { stdio: "inherit", shell: true, env: { ...process.env, ...quickBuild, ...signing } });
 
 const key = join(mkdtempSync(join(tmpdir(), "devkit-update-")), "test.key");
 let signing = {};
