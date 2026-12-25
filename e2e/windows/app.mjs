@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -7,6 +7,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 const DEBUG_PORT = 9222;
 const DEBUG_ARGUMENT = `--remote-debugging-port=${DEBUG_PORT}`;
 const WEBVIEW_POLICY = "HKLM\\Software\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments";
+const APP_OUTPUT = "e2e-results/devkit-output.txt";
 const LABELS = ["main", "picker", "translator", "bubble", "keylock"];
 
 export const INSTALL_DIR = join(process.env.LOCALAPPDATA, "DevKit");
@@ -74,9 +75,10 @@ function stopAllowingDebugging() {
 
 export function launch() {
   allowDebugging();
+  const output = openSync(APP_OUTPUT, "a");
   const child = spawn(EXECUTABLE, {
     detached: true,
-    stdio: "ignore",
+    stdio: ["ignore", output, output],
     env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: DEBUG_ARGUMENT },
   });
   child.unref();
@@ -152,7 +154,8 @@ export async function connect() {
     },
     60_000,
   ).catch((error) => {
-    throw new Error(`${error.message}. DevKit processes: ${processIds().join(", ") || "none"}`);
+    const said = existsSync(APP_OUTPUT) ? readFileSync(APP_OUTPUT, "utf8").trim() : "";
+    throw new Error(`${error.message}. DevKit processes: ${processIds().join(", ") || "none"}. DevKit said: ${said || "nothing"}`);
   });
   stopAllowingDebugging();
   const pages = {};

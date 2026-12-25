@@ -111,4 +111,6 @@ jobs:
         if: failure()
         with:
           name: windows-update-pictures
-          path: e2e-results/*.png
+          path: |
+            e2e-results/*.png
+            e2e-results/*.txt
